@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#121b2b" />
+  <title>Steel Hound · Investigator · Pathfinder 1e</title>
+  <style>
+    :root{color-scheme:dark;--base:#0b1320;--panel:#152238;--panel2:#1b2b42;--line:#34445a;--muted:#b2bdcc;--text:#f1f0ea;--gold:#edc886;--mint:#8ee5c1;--red:#f2aaa7;--surface:#24334a}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 80% -30%,#263452 0,transparent 40%),var(--base);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:var(--mint)}button:disabled{opacity:.38;cursor:not-allowed}
+    .app{width:min(980px,100%);margin:auto;padding:24px 16px 70px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:var(--gold);font-weight:800}.top{display:flex;justify-content:space-between;gap:15px;align-items:start;margin-bottom:24px}h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(27px,6vw,40px);margin:6px 0 3px}.subtitle{color:var(--muted);font-size:13px}.crest{width:48px;height:48px;border:1px solid #8b7154;background:#3b3440;border-radius:14px;display:grid;place-items:center;font-size:26px}
+    .dash{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px}.card{background:linear-gradient(145deg,#1b2b43,#152137);border:1px solid #354259;border-radius:16px;padding:14px 15px}.hero-number{font-size:27px;font-weight:800;color:var(--gold)}.smalllabel{color:var(--muted);font-size:11.5px}
+    .headrow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:28px 0 11px}.section-title{font-family:Georgia,serif;font-size:21px;font-weight:500;margin:0}
+    .slot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.slot{background:var(--panel);padding:12px;border:1px solid var(--line);border-radius:14px}.slot .metric{font-size:22px;font-weight:800;margin:4px 0 7px}.slot .metric em{font-size:12px;font-style:normal;font-weight:400;color:var(--muted)}.slot .pips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px}.pip{height:9px;width:15px;border-radius:3px;background:#546078}.pip.on{background:var(--mint)}.slot-actions{display:flex;gap:6px}.slot-actions button{flex:1;min-height:31px}
+    .btn{border:1px solid #526178;border-radius:10px;background:#243750;color:var(--text);padding:8px 12px;font-weight:600;white-space:nowrap}.btn:hover:not(:disabled){background:#314b67}.btn.primary{background:var(--gold);border-color:var(--gold);color:#1d2430}.btn.primary:hover:not(:disabled){background:#ffe3b5}.btn.ghost{background:transparent}.btn.bad{border-color:#85535a;color:#ffc3c1}.btn.sm{font-size:12px;padding:6px 9px;min-height:33px}
+    .pool{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:10px}
+    .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.field{margin:9px 0}.field label{display:block;font-size:12px;font-weight:700;color:#d0d9e4;margin:0 0 5px}.field input,.field select,.field textarea{width:100%;border-radius:10px;padding:10px;background:#0e1a2b;border:1px solid #5a667a;color:white}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0}.search{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:11px 12px;width:100%;min-width:0}
+    .entries{display:grid;gap:9px}.entry{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;border:1px solid #36465c;background:rgba(23,35,54,.97);padding:12px 13px;border-radius:13px}.entry h3{margin:0;font-size:15px}.entry small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.level-badge{display:inline-block;font-size:10px;font-weight:800;color:var(--gold);border:1px solid #806c56;border-radius:6px;padding:2px 5px;vertical-align:middle;margin-left:5px}
+    .info-panel{border:1px solid #485471;background:#202d42;border-radius:12px;padding:11px 12px;color:#d8ddea;font-size:13px;margin:10px 0}.muted{color:var(--muted)}.hidden{display:none!important}.empty{border:1px dashed #5b6a7e;border-radius:15px;padding:24px 16px;text-align:center;color:var(--muted)}
+    .backdrop{position:fixed;inset:0;background:#03070cbd;z-index:10;display:grid;place-items:end center}.modal{background:#162237;border:1px solid #4b5b72;border-radius:21px 21px 0 0;width:100%;max-width:700px;max-height:92dvh;overflow:auto;padding:20px 18px 32px}.modal h2{font-family:Georgia,serif;font-size:23px;font-weight:500;margin:4px 0 12px}.modal .close{float:right}
+    .footer{font-size:12px;color:#96a2b3;margin-top:34px;border-top:1px solid #324157;padding-top:20px}
+    @media(min-width:700px){.app{padding-top:32px}.dash{grid-template-columns:repeat(4,1fr)}.slot-grid{grid-template-columns:repeat(3,1fr)}.modal{place-self:center;border-radius:19px}}
+  </style>
+</head>
+<body>
+<main class="app" id="main">
+  <header class="top">
+    <div>
+      <div class="eyebrow">✦ PF1E · FICHA EXPERIMENTAL</div>
+      <h1>Steel Hound</h1>
+      <div class="subtitle" id="hero-subtitle">Investigator (arquetipo Steel Hound) · Nivel 4 · Int 18</div>
+    </div>
+    <div class="crest" aria-hidden="true">🔧</div>
+  </header>
+
+  <section class="dash" aria-label="Resumen">
+    <div class="card"><div class="smalllabel">Nivel</div><div class="hero-number" id="s-level">4</div><div class="smalllabel">Investigator</div></div>
+    <div class="card"><div class="smalllabel">Fórmulas conocidas</div><div class="hero-number" id="s-known">0</div><div class="smalllabel" id="s-known-max">de 0 permitidas</div></div>
+    <div class="card"><div class="smalllabel">Extractos hoy</div><div class="hero-number" id="s-extracts-left">0</div><div class="smalllabel">sin contar trucos</div></div>
+    <div class="card"><div class="smalllabel">Grit</div><div class="hero-number" id="s-grit">0</div><div class="smalllabel" id="s-grit-max">de 0 máx.</div></div>
+  </section>
+
+  <div class="headrow"><h2 class="section-title">Personaje</h2><button class="btn sm ghost" id="edit-profile">⚙ Editar</button></div>
+  <div class="info-panel">
+    DC de extracto = 10 + nivel + mod. Int. Inspiración, grit y Trapfinding se recalculan solos al cambiar nivel/Int/Sab.
+  </div>
+
+  <div class="headrow"><h2 class="section-title">Extractos por día</h2><button class="btn sm" id="rest">↻ Descanso diario</button></div>
+  <section id="slot-grid" class="slot-grid" aria-label="Extractos restantes por nivel"></section>
+  <div id="known-reminder" class="info-panel hidden"></div>
+
+  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Fórmulas conocidas</h2><div class="row">
+    <button class="btn sm" id="search-api">🔎 Buscar en API Pathfinder 1e</button>
+    <button class="btn primary sm" id="add-manual">＋ Agregar manual</button>
+  </div></div>
+  <div class="toolbar"><input id="search" class="search" type="search" placeholder="Filtrar fórmulas conocidas…" /></div>
+  <section class="entries" id="formula-list"></section>
+
+  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Inspiración</h2></div>
+  <div class="card">
+    <div class="pool">
+      <div><div class="smalllabel">Disponible</div><div class="hero-number" id="insp-left">0</div></div>
+      <div><div class="smalllabel">Máximo</div><div class="hero-number" id="insp-max">0</div></div>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="insp-spend-1">Gastar 1 (+1d6 a una prueba)</button>
+      <button class="btn sm" id="insp-spend-2">Gastar 2 (+1d6 a ataque/salvación)</button>
+      <button class="btn sm ghost" id="insp-restore">↻ Restaurar todo</button>
+    </div>
+  </div>
+
+  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Grit &amp; Deeds (Packing Heat)</h2></div>
+  <div class="card">
+    <div class="pool">
+      <div><div class="smalllabel">Grit actual</div><div class="hero-number" id="grit-left-2">0</div></div>
+      <div><div class="smalllabel">Máximo (mod. Sab, mín. 1)</div><div class="hero-number" id="grit-max-2">0</div></div>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="grit-spend">Gastar 1 grit</button>
+      <button class="btn sm" id="grit-gain">+1 grit (recuperado en combate)</button>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label for="deeds">Deeds elegidos (Amateur Gunslinger + Shot in the Dark)</label>
+      <textarea id="deeds" rows="3" placeholder="Ej.: Deadeye (1er nivel, via Amateur Gunslinger); Blind Shot (Su, nivel 4, Shot in the Dark) — 1 grit: ignora % de fallo por ocultación con armas de fuego hasta el final del turno."></textarea>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:8px">Packing Heat (nivel 2, reemplaza Poison Lore): Amateur Gunslinger + Gunsmithing como dotes de bonificación, más una pistola/rifle abollado. Resistencia a veneno NO se reemplaza (+2 a nivel 2, +4 a 5, +6 a 8, inmune a 11).</p>
+  </div>
+
+  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Studied Combat / Studied Strike</h2></div>
+  <div class="card">
+    <div class="field"><label for="studied-target">Objetivo estudiado</label><input id="studied-target" placeholder="Nombre del enemigo" /></div>
+    <div class="info-panel" id="studied-bonus-info"></div>
+  </div>
+
+  <footer class="footer">
+    <p><b>Rama experimental, nunca se pushea.</b> Ficha de prueba para un Investigator / Steel Hound, hecha reusando el motor de Bard Companion. Datos solo en este navegador (localStorage). Mecánicas verificadas contra Archives of Nethys (Advanced Class Guide / Ultimate Combat); Pathfinder es marca de Paizo Inc., herramienta no oficial.</p>
+    <p>La búsqueda de fórmulas pega directo a <a href="https://api-pathfinder1e.vercel.app" target="_blank" rel="noopener noreferrer">api-pathfinder1e.vercel.app</a> (API propia, pública, filtra por <code>class=investigator</code>).</p>
+  </footer>
+</main>
+<div id="modal-root"></div>
+<script>
+'use strict';
+const STORAGE_KEY = 'steel-hound:save:v1';
+const API_BASE = 'https://api-pathfinder1e.vercel.app';
+const BASE_SLOTS={1:[1,0,0,0,0,0],2:[2,0,0,0,0,0],3:[3,0,0,0,0,0],4:[3,1,0,0,0,0],5:[4,2,0,0,0,0],6:[4,3,0,0,0,0],7:[4,3,1,0,0,0],8:[4,4,2,0,0,0],9:[5,4,3,0,0,0],10:[5,4,3,1,0,0],11:[5,4,4,2,0,0],12:[5,5,4,3,0,0],13:[5,5,4,3,1,0],14:[5,5,4,4,2,0],15:[5,5,5,4,3,0],16:[5,5,5,4,3,1],17:[5,5,5,4,4,2],18:[5,5,5,5,4,3],19:[5,5,5,5,5,4],20:[5,5,5,5,5,5]};
+const mod = score => Math.floor((score-10)/2);
+const el = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+const fresh = () => ({
+  schema:1, name:'Mi investigator', level:4, int:18, wis:12,
+  spent:{1:0,2:0,3:0,4:0,5:0,6:0},
+  formulae:[],
+  inspirationSpent:0, gritSpent:0, deeds:'', studiedTarget:'',
+  lastRest:new Date().toISOString(),
+});
+let state;
+try{const raw=localStorage.getItem(STORAGE_KEY);state=raw?JSON.parse(raw):fresh();if(!Array.isArray(state.formulae))throw Error('incompleto')}catch(_){state=fresh()}
+const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(_){toast('No pude guardar localmente.')}};
+let filter='';
+
+function totalExtracts(l){const base=BASE_SLOTS[state.level]?.[l-1]||0;if(!base)return 0;const m=mod(state.int);return base+((m>=l)?(1+Math.floor((m-l)/4)):0)}
+function remaining(l){return Math.max(0,totalExtracts(l)-(state.spent[l]||0))}
+function setSpent(l,d){state.spent[l]=Math.max(0,Math.min(totalExtracts(l),(state.spent[l]||0)+d));save();render()}
+function extractDC(level){return 10+level+mod(state.int)}
+function knownAllowed(){return Math.max(2,2+Math.max(0,mod(state.int)))+(state.level-1)}
+function inspirationMax(){return Math.max(1,Math.floor(state.level/2)+mod(state.int))}
+function gritMax(){return Math.max(1,mod(state.wis))}
+function trapfindingBonus(){return Math.max(1,Math.floor(state.level/2))}
+function studiedBonus(){return state.level>=4?Math.floor(state.level/2):0}
+function studiedStrikeDice(){return state.level>=4?1+Math.floor((state.level-4)/2):0}
+
+function toast(msg){const old=el('toast');old?.remove();const n=document.createElement('div');n.id='toast';n.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:30;background:#e8c78d;color:#112033;padding:11px 18px;border-radius:12px;box-shadow:0 4px 25px #0009;max-width:88vw;font-weight:700';n.textContent=msg;document.body.appendChild(n);setTimeout(()=>n.remove(),3200)}
+function modal(html){el('modal-root').innerHTML=`<div class="backdrop" id="backdrop"><section role="dialog" aria-modal="true" class="modal">${html}</section></div>`;const close=()=>el('modal-root').innerHTML='';el('backdrop').addEventListener('click',e=>{if(e.target.id==='backdrop')close()});el('backdrop').querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close))}
+
+function render(){
+  el('hero-subtitle').textContent=`${state.name} · Investigator (Steel Hound) · Nivel ${state.level} · Int ${state.int} (${mod(state.int)>=0?'+':''}${mod(state.int)}) · Sab ${state.wis}`;
+  el('s-level').textContent=state.level;
+  el('s-known').textContent=state.formulae.length;
+  el('s-known-max').textContent=`de ${knownAllowed()} permitidas`;
+  let left=0;for(let l=1;l<=6;l++)left+=remaining(l);
+  el('s-extracts-left').textContent=left;
+  el('s-grit').textContent=gritMax()-state.gritSpent;
+  el('s-grit-max').textContent=`de ${gritMax()} máx.`;
+
+  const levels=[1,2,3,4,5,6].filter(l=>totalExtracts(l)>0);
+  el('slot-grid').innerHTML=levels.map(l=>{const total=totalExtracts(l),rem=remaining(l);return `<article class="slot"><div class="smalllabel">Nivel ${l} · DC ${extractDC(l)}</div><div class="metric">${rem}<em> / ${total}</em></div><div class="pips">${Array.from({length:total},(_,i)=>`<span class="pip ${i<rem?'on':''}"></span>`).join('')}</div><div class="slot-actions"><button class="btn sm" data-restore="${l}" ${rem===total?'disabled':''}>＋</button><button class="btn sm primary" data-spend="${l}" ${rem===0?'disabled':''}>− usar</button></div></article>`}).join('') || '<p class="muted">Sin extractos todavía a este nivel.</p>';
+
+  const rem=el('known-reminder');const missing=knownAllowed()-state.formulae.length;
+  rem.classList.toggle('hidden',missing<=0);
+  if(missing>0)rem.innerHTML=`📜 Te faltan <b>${missing}</b> fórmula(s) por elegir para tu nivel actual.`;
+
+  const q=filter.trim().toLowerCase();
+  const items=state.formulae.filter(f=>!q||[f.name,f.school,f.description].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
+  el('formula-list').innerHTML=items.length?items.map(f=>`<article class="entry"><div><h3>${esc(f.name)} <span class="level-badge">${f.level===0?'Truco':'N'+f.level}</span></h3><small>${esc(f.school||'Sin escuela')}${f.source?' · '+esc(f.source):''}</small><div class="spell-summary" style="margin-top:6px;font-size:13px;color:#d6dbe5">${esc((f.description||'').slice(0,160))}${(f.description||'').length>160?'…':''}</div></div><div class="row"><button class="btn sm bad" data-remove="${esc(f.id)}">Quitar</button></div></article>`).join(''):'<div class="empty">Sin fórmulas todavía. Buscá en la API o agregá una a mano.</div>';
+
+  el('insp-left').textContent=inspirationMax()-state.inspirationSpent;
+  el('insp-max').textContent=inspirationMax();
+  el('grit-left-2').textContent=gritMax()-state.gritSpent;
+  el('grit-max-2').textContent=gritMax();
+  el('deeds').value=state.deeds;
+  el('studied-target').value=state.studiedTarget;
+  el('studied-bonus-info').innerHTML=state.level<4
+    ? 'Studied Combat se obtiene en nivel 4. Todavía no disponible.'
+    : `<b>Studied Combat</b>: acción de movimiento para estudiar un objetivo visible. +${studiedBonus()} perspicacia a ataques cuerpo a cuerpo y como daño de precisión contra él, dura ${Math.max(1,mod(state.int))} asalto(s) o hasta usar Studied Strike. No se puede re-estudiar al mismo objetivo en 24h sin gastar 1 inspiración.<br/><b>Studied Strike</b> (acción gratuita en un golpe exitoso cuerpo a cuerpo contra el objetivo estudiado): +${studiedStrikeDice()}d6 de daño de precisión. No se multiplica en crítico.`;
+}
+
+el('slot-grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.spend)setSpent(+b.dataset.spend,1);if(b.dataset.restore)setSpent(+b.dataset.restore,-1)});
+el('rest').addEventListener('click',()=>{if(!confirm('¿Descanso diario? Restaura extractos preparados e inspiración; el grit vuelve a 1 (o se mantiene si ya tenías más).'))return;state.spent={1:0,2:0,3:0,4:0,5:0,6:0};state.inspirationSpent=0;state.gritSpent=Math.max(0,gritMax()-1);state.lastRest=new Date().toISOString();save();render();toast('Descanso completado')});
+el('search').addEventListener('input',e=>{filter=e.target.value;render()});
+el('formula-list').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;state.formulae=state.formulae.filter(f=>f.id!==b.dataset.remove);save();render()});
+
+el('insp-spend-1').onclick=()=>{if(inspirationMax()-state.inspirationSpent<1){toast('Sin inspiración');return}state.inspirationSpent++;save();render();toast('Gastaste 1 inspiración (+1d6)')};
+el('insp-spend-2').onclick=()=>{if(inspirationMax()-state.inspirationSpent<2){toast('Sin inspiración suficiente');return}state.inspirationSpent+=2;save();render();toast('Gastaste 2 inspiración (+1d6 a ataque/salvación)')};
+el('insp-restore').onclick=()=>{state.inspirationSpent=0;save();render()};
+el('grit-spend').onclick=()=>{if(gritMax()-state.gritSpent<1){toast('Sin grit');return}state.gritSpent++;save();render()};
+el('grit-gain').onclick=()=>{state.gritSpent=Math.max(0,state.gritSpent-1);save();render()};
+el('deeds').addEventListener('change',e=>{state.deeds=e.target.value;save()});
+el('studied-target').addEventListener('change',e=>{state.studiedTarget=e.target.value;save()});
+
+el('edit-profile').onclick=()=>{
+  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">PERSONAJE</div><h2>Editar</h2><form id="profile-form">
+    <div class="field"><label>Nombre</label><input id="p-name" value="${esc(state.name)}"/></div>
+    <div class="two"><div class="field"><label>Nivel</label><select id="p-level">${Array.from({length:20},(_,i)=>i+1).map(l=>`<option value="${l}" ${l===state.level?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label>Inteligencia</label><input id="p-int" type="number" min="3" max="40" value="${state.int}"/></div></div>
+    <div class="field"><label>Sabiduría (para grit)</label><input id="p-wis" type="number" min="3" max="40" value="${state.wis}"/></div>
+    <button class="btn primary" type="submit">Guardar</button></form>`);
+  el('profile-form').onsubmit=e=>{e.preventDefault();state.name=el('p-name').value.trim()||'Mi investigator';state.level=Number(el('p-level').value);state.int=Number(el('p-int').value);state.wis=Number(el('p-wis').value);save();el('modal-root').innerHTML='';render()};
+};
+
+el('add-manual').onclick=()=>{
+  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">MANUAL</div><h2>Agregar fórmula</h2><form id="manual-form">
+    <div class="two"><div class="field"><label>Nombre</label><input required id="m-name"/></div><div class="field"><label>Nivel</label><select id="m-level">${[0,1,2,3,4,5,6].map(l=>`<option value="${l}">${l}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Escuela</label><input id="m-school"/></div>
+    <div class="field"><label>Descripción</label><textarea id="m-desc" rows="4"></textarea></div>
+    <button class="btn primary" type="submit">Agregar</button></form>`);
+  el('manual-form').onsubmit=e=>{e.preventDefault();const name=el('m-name').value.trim();if(!name)return;state.formulae.push({id:name.toLowerCase().replace(/[^a-z0-9]/g,'')+'-'+Date.now().toString(36),name,level:Number(el('m-level').value),school:el('m-school').value,description:el('m-desc').value,source:'manual'});save();el('modal-root').innerHTML='';render();toast('Fórmula agregada')};
+};
+
+el('search-api').onclick=()=>{
+  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">API PATHFINDER 1E</div><h2>Buscar fórmulas</h2>
+    <p class="muted" style="font-size:12.5px">Pega directo a <code>${API_BASE}</code>, filtrado por <code>class=investigator</code>. Los nombres/descripciones están en inglés (ver guía de términos en la propia API).</p>
+    <div class="two"><div class="field"><label>Nivel (opcional)</label><select id="api-level"><option value="">Cualquiera</option>${[0,1,2,3,4,5,6].map(l=>`<option value="${l}">${l}</option>`).join('')}</select></div>
+    <div class="field"><label>Buscar texto (en inglés)</label><input id="api-q" placeholder="acid, poison, disguise…"/></div></div>
+    <button class="btn primary sm" id="api-go" type="button">Buscar</button>
+    <div id="api-results" style="margin-top:14px"></div>`);
+  el('api-go').onclick=async()=>{
+    const level=el('api-level').value, q=el('api-q').value.trim();
+    const qs=new URLSearchParams({class:'investigator',limit:'20'});
+    if(level)qs.set('level',level);
+    if(q)qs.set('q',q);
+    el('api-results').innerHTML='<p class="muted">Consultando…</p>';
+    try{
+      const res=await fetch(`${API_BASE}/api/spells?${qs.toString()}`);
+      const json=await res.json();
+      if(!res.ok)throw new Error(json.error||'Error de API');
+      if(!json.data.length){el('api-results').innerHTML='<p class="muted">Sin resultados.</p>';return}
+      el('api-results').innerHTML=json.data.map(s=>`<div class="entry" style="margin-bottom:8px"><div><h3 style="font-size:14px">${esc(s.name)} <span class="level-badge">inv. N${s.classes.investigator}</span></h3><small>${esc(s.school||'')}</small></div><button class="btn sm primary" data-pick="${esc(s.id)}">＋ Agregar</button></div>`).join('');
+      el('api-results').querySelectorAll('[data-pick]').forEach(btn=>{
+        btn.onclick=()=>{
+          const s=json.data.find(x=>x.id===btn.dataset.pick);
+          if(state.formulae.some(f=>f.name.toLowerCase()===s.name.toLowerCase())){toast('Ya la tenés agregada');return}
+          state.formulae.push({id:s.slug,name:s.name,level:s.classes.investigator,school:s.school,description:s.description,source:s.source_url});
+          save();render();toast('Agregada: '+s.name);
+        };
+      });
+    }catch(err){el('api-results').innerHTML=`<p class="muted">Error: ${esc(err.message)}</p>`}
+  };
+};
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')el('modal-root').innerHTML=''});
+render();
+</script>
+</body>
+</html>
