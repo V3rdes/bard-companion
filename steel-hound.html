@@ -91,12 +91,16 @@
     </div>
   </div>
 
-  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Talentos de investigador</h2><button class="btn sm primary" id="add-talent">＋ Elegir talento</button></div>
+  <details style="margin-top:28px">
+    <summary class="section-title" style="cursor:pointer">Talentos de investigador</summary>
+  <div class="row" style="margin:11px 0 9px"><button class="btn sm primary" id="add-talent">＋ Elegir talento</button></div>
   <p class="muted" id="talent-count" style="margin:0 0 9px"></p>
   <p class="muted" style="font-size:12px;margin:0 0 9px">📌 Talentos: lista fija, porque la API no los tiene (fuente: aonprd.com/InvestigatorTalents.aspx). Extra Grit y Rapid Reload sí vienen de la API de dotes.</p>
   <section class="entries" id="talent-list"></section>
+  </details>
 
-  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Grit &amp; Deeds (Packing Heat)</h2></div>
+  <details style="margin-top:28px">
+    <summary class="section-title" style="cursor:pointer">Grit &amp; Deeds (Packing Heat)</summary>
   <div class="card">
     <div class="pool">
       <div><div class="smalllabel">Grit actual</div><div class="hero-number" id="grit-left-2">0</div></div>
@@ -117,12 +121,15 @@
     </div>
     <p class="muted" style="font-size:12px;margin-top:8px">Packing Heat (nivel 2, reemplaza Poison Lore): Amateur Gunslinger + Gunsmithing como dotes de bonificación, más una pistola/rifle abollado. Resistencia a veneno NO se reemplaza (+2 a nivel 2, +4 a 5, +6 a 8, inmune a 11).</p>
   </div>
+  </details>
 
-  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Studied Combat / Studied Strike</h2></div>
+  <details style="margin-top:28px">
+    <summary class="section-title" style="cursor:pointer">Studied Combat / Studied Strike</summary>
   <div class="card">
     <div class="field"><label for="studied-target">Objetivo estudiado</label><input id="studied-target" placeholder="Nombre del enemigo" /></div>
     <div class="info-panel" id="studied-bonus-info"></div>
   </div>
+  </details>
 
   <footer class="footer">
     <p><b>Rama experimental, nunca se pushea.</b> Ficha de prueba para un Investigator / Steel Hound, hecha reusando el motor de Bard Companion. Datos solo en este navegador (localStorage). Mecánicas verificadas contra Archives of Nethys (Advanced Class Guide / Ultimate Combat); Pathfinder es marca de Paizo Inc., herramienta no oficial.</p>
