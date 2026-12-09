@@ -78,14 +78,15 @@
   <section class="entries" id="formula-list"></section>
 
   <div class="headrow" style="margin-top:28px"><h2 class="section-title">Inspiración</h2></div>
+  <div class="info-panel" id="insp-info"></div>
   <div class="card">
     <div class="pool">
       <div><div class="smalllabel">Disponible</div><div class="hero-number" id="insp-left">0</div></div>
       <div><div class="smalllabel">Máximo</div><div class="hero-number" id="insp-max">0</div></div>
     </div>
     <div class="row">
-      <button class="btn sm" id="insp-spend-1">Gastar 1 (+1d6 a una prueba)</button>
-      <button class="btn sm" id="insp-spend-2">Gastar 2 (+1d6 a ataque/salvación)</button>
+      <button class="btn sm" id="insp-spend-1">Gastar 1 (+<span class="insp-die">1d6</span> a una prueba)</button>
+      <button class="btn sm" id="insp-spend-2">Gastar <span id="insp-combat-cost">2</span> (+<span class="insp-die">1d6</span> a ataque/salvación)</button>
       <button class="btn sm ghost" id="insp-restore">↻ Restaurar todo</button>
     </div>
   </div>
@@ -191,7 +192,7 @@ function setSpent(l,d){state.spent[l]=Math.max(0,Math.min(totalExtracts(l),(stat
 // Investigator (ACG p.30) + Steel Hound (ACG p.103), verified against aonprd.com
 const FEATURES=[
   [1,'Alquimia (Alchemy)',()=>`Prepara extractos (ver abajo). +${state.level} a Artesanía (alquimia) para objetos alquímicos; identifica pociones como con detectar magia.`],
-  [1,'Inspiración (Inspiration)',()=>`Reserva de ${inspirationMax()} por día. +1d6 gratis a una prueba de habilidad o característica; Conocimiento, Lingüística y Conocimiento de conjuros entrenados no gastan. Ataque o salvación: 2 usos.`],
+  [1,'Inspiración (Inspiration)',()=>`Reserva de ${inspirationMax()} por día. +${inspirationDie()} a una prueba de habilidad o característica (1 uso). Sin gastar: ${freeInspiration().join('; ')}. Ataque o salvación: ${combatInspirationCost()} uso(s).`],
   [1,'Buscar trampas (Trapfinding)',()=>`+${trapfindingBonus()} a Percepción para encontrar trampas y a Inutilizar mecanismo; puede desactivar trampas mágicas.`],
   [1,'Competencias (Steel Hound)',()=>'Armas sencillas, estoque, cachiporra y un tipo de arma de fuego; armadura ligera; sin escudos. Reemplaza las competencias normales.'],
   [2,'Packing Heat (reemplaza Saber de venenos)',()=>'Dotes adicionales Amateur Gunslinger y Gunsmithing, más un arma de fuego abollada como la del pistolero.'],
@@ -202,7 +203,7 @@ const FEATURES=[
   [4,'Studied combat / Studied strike',()=>`+${studiedBonus()} de perspicacia a ataque y daño cuerpo a cuerpo contra el objetivo estudiado; golpe estudiado +${studiedStrikeDice()}d6 de precisión. Detalle más abajo.`],
   [4,'Shot in the Dark → Blind Shot (reemplaza Alquimia rápida)',()=>'1 grit: ignora la probabilidad de fallo por ocultación con armas de fuego hasta el final del turno (no te deja ver al objetivo).'],
   [11,'Talented Shot',()=>`Puede tomar un deed de pistolero de nivel ${state.level-4} o menos en lugar de un talento.`],
-  [20,'Inspiración verdadera (True inspiration)',()=>'Inspiración gratis en todas las pruebas de habilidad y característica; el dado pasa a 2d6.'],
+  [20,'Inspiración verdadera (True inspiration)',()=>'Inspiración gratis en todas las pruebas de habilidad y característica; el dado pasa a 2d6 (2d8 con Amazing Inspiration).'],
 ];
 function extractDC(level){return 10+level+mod(state.int)}
 // Formulae gained for free by level (2 + Int mod at 1st, +1 per level). There is no cap: more can be copied from
@@ -278,8 +279,27 @@ const TALENTS=[
   ['Rapid Reload (dote, Steel Hound)',1,'Competencia con armas de fuego',0,'Ultimate Combat 115','Recargar un arma de fuego elegida: acción de movimiento (una mano) o estándar (dos manos). Sigue provocando.'],
 ];
 const REPEATABLE=new Set(['Alchemist Discovery','Rogue Talent']);
-const talentSlots=()=>state.level>=3?Math.floor((state.level-1)/2):0;
-const extraGrit=()=>state.talents.filter(t=>t.name.startsWith('Extra Grit')).length;
+// Amazing Inspiration (ACG 32): d8 instead of d6; True inspiration (lvl 20) rolls two dice
+function inspirationDie(){return (state.level>=20?'2':'1')+(hasTalent('Amazing Inspiration')?'d8':'d6')+(hasTalent('Tenacious Inspiration')?' (tirás un dado más y te quedás el mayor)':'')}
+const norm=v=>String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const hasTalent=name=>state.talents.some(t=>t.name===name);
+// feats come from the bard "Hoja" (state.sheet.feats), usually named as in the feats API
+const featCount=name=>(state.sheet.feats??[]).filter(f=>norm(f.name)===norm(name)).length;
+const talentSlots=()=>(state.level>=3?Math.floor((state.level-1)/2):0)+featCount('Extra Investigator Talent');
+const extraGrit=()=>state.talents.filter(t=>t.name.startsWith('Extra Grit')).length+featCount('Extra Grit');
+const combatInspirationCost=()=>hasTalent('Combat Inspiration')?1:2;
+function freeInspiration(){
+  const list=['Conocimiento, Lingüística y Conocimiento de conjuros (entrenadas)'];
+  if(hasTalent('Inspired Intelligence'))list[0]='Conocimiento, Lingüística y Conocimiento de conjuros (aun sin entrenar)';
+  if(hasTalent('Expanded Inspiration'))list.push('Diplomacia, Sanar, Percepción, Profesión y Averiguar intenciones (entrenadas)');
+  if(hasTalent('Underworld Inspiration'))list.push('Engañar, Inutilizar mecanismo, Disfrazarse, Intimidar y Juego de manos (entrenadas)');
+  if(hasTalent('Device Talent'))list.push('Usar objeto mágico (si estás entrenado; además podés usarla sin entrenar)');
+  if(hasTalent('Unconventional Inspiration'))list.push('la habilidad que elegiste con Unconventional Inspiration');
+  if(hasTalent('Atheist Inspiration'))list.push('salvaciones contra conjuros divinos');
+  if(hasTalent('Hidden Agendas'))list.push('salvaciones contra adivinación');
+  if(state.level>=20)return ['todas las pruebas de habilidad y característica (True inspiration)',...list.slice(1).filter(x=>x.startsWith('salvaciones'))];
+  return list;
+}
 // Deeds come from the API (/api/talents?class=gunslinger&kind=deed). The Spanish summaries below are extra
 // help shown next to the API text; if the API can't be reached, these three level-1 deeds are the fallback.
 const DEEDS={
@@ -341,6 +361,12 @@ function render(){
 
   el('insp-left').textContent=inspirationMax()-state.inspirationSpent;
   el('insp-max').textContent=inspirationMax();
+  document.querySelectorAll('.insp-die').forEach(n=>n.textContent=inspirationDie().split(' ')[0]);
+  el('insp-combat-cost').textContent=combatInspirationCost();
+  el('insp-info').innerHTML=`Dado: <b>${esc(inspirationDie())}</b>. Sin gastar usos: ${esc(freeInspiration().join('; '))}.`+
+    (hasTalent('Combat Inspiration')?' Combat Inspiration: ataque o salvación cuesta 1 uso.':'')+
+    (hasTalent('Inspired Alertness')?' Inspired Alertness: 1 uso para no quedar desprevenido.':'')+
+    (hasTalent('Numerical Alchemy')?` ${hasTalent('Numerical Alchemy, Greater')?'Numerical Alchemy mayor':'Numerical Alchemy'}: 1 uso para mezclar un extracto en ${hasTalent('Numerical Alchemy, Greater')?'una acción estándar':'1 asalto'}.`:'');
   el('grit-left-2').textContent=gritMax()-state.gritSpent;
   el('grit-max-2').textContent=gritMax();
   el('grit-max-label').textContent=extraGrit()?`Máximo (mod. Sab + ${2*extraGrit()} Extra Grit)`:'Máximo (mod. Sab, mín. 1)';
@@ -361,7 +387,7 @@ function render(){
   el('studied-target').value=state.studiedTarget;
   el('studied-bonus-info').innerHTML=state.level<4
     ? 'Studied Combat se obtiene en nivel 4. Todavía no disponible.'
-    : `<b>Studied Combat</b>: acción de movimiento para estudiar un objetivo visible. +${studiedBonus()} perspicacia a ataques cuerpo a cuerpo y como daño de precisión contra él, dura ${Math.max(1,mod(state.int))} asalto(s) o hasta usar Studied Strike. No se puede re-estudiar al mismo objetivo en 24h sin gastar 1 inspiración.<br/><b>Studied Strike</b> (acción gratuita en un golpe exitoso cuerpo a cuerpo contra el objetivo estudiado): +${studiedStrikeDice()}d6 de daño de precisión. No se multiplica en crítico.`;
+    : `<b>Studied Combat</b>: ${hasTalent('Quick Study')?'acción rápida (Quick Study)':'acción de movimiento'} para estudiar un objetivo visible. +${studiedBonus()} perspicacia ${hasTalent('Studied Defense')?'a la CA contra él (Studied Defense, en vez de al ataque)':'a ataques cuerpo a cuerpo'} y como daño de precisión contra él, dura ${hasTalent('Prolonged Study')?Math.max(2,2*mod(state.int))+' asalto(s) (Prolonged Study)':Math.max(1,mod(state.int))+' asalto(s)'} o hasta usar Studied Strike. No se puede re-estudiar al mismo objetivo en 24h sin gastar 1 inspiración.<br/><b>Studied Strike</b> (acción gratuita en un golpe exitoso cuerpo a cuerpo contra el objetivo estudiado): +${studiedStrikeDice()}d6 de daño de precisión. No se multiplica en crítico.${(()=>{const t=state.talents.map(x=>TALENTS.find(d=>d[0]===x.name)).filter(d=>d?.[3]);return t.length?'<br/><b>Talentos de golpe estudiado (*, uno por ataque)</b>: '+t.map(d=>esc(d[0])+' — '+esc(d[5])).join('<br/>'):''})()}`;
 }
 
 el('slot-grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.spend&&openSlots(+b.dataset.spend)>0)setSpent(+b.dataset.spend,1);if(b.dataset.restore)setSpent(+b.dataset.restore,-1)});
@@ -376,8 +402,8 @@ el('prepare').onclick=()=>{
 el('search').addEventListener('input',e=>{filter=e.target.value;render()});
 el('formula-list').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;state.formulae=state.formulae.filter(f=>f.id!==b.dataset.remove);save();render()});
 
-el('insp-spend-1').onclick=()=>{if(inspirationMax()-state.inspirationSpent<1){toast('Sin inspiración');return}state.inspirationSpent++;save();render();toast('Gastaste 1 inspiración (+1d6)')};
-el('insp-spend-2').onclick=()=>{if(inspirationMax()-state.inspirationSpent<2){toast('Sin inspiración suficiente');return}state.inspirationSpent+=2;save();render();toast('Gastaste 2 inspiración (+1d6 a ataque/salvación)')};
+el('insp-spend-1').onclick=()=>{if(inspirationMax()-state.inspirationSpent<1){toast('Sin inspiración');return}state.inspirationSpent++;save();render();toast(`Gastaste 1 inspiración (+${inspirationDie()})`)};
+el('insp-spend-2').onclick=()=>{const c=combatInspirationCost();if(inspirationMax()-state.inspirationSpent<c){toast('Sin inspiración suficiente');return}state.inspirationSpent+=c;save();render();toast(`Gastaste ${c} inspiración (+${inspirationDie()} a ataque/salvación)`)};
 el('insp-restore').onclick=()=>{state.inspirationSpent=0;save();render()};
 el('grit-spend').onclick=()=>{if(gritMax()-state.gritSpent<1){toast('Sin grit');return}state.gritSpent++;save();render()};
 el('deed1').onchange=e=>{state.deed=e.target.value;save();render()};
@@ -406,7 +432,10 @@ const baseSheet=CombatRules.sheet;
 CombatRules.sheet=c=>{
   if(c?.id!=='steel-hound')return baseSheet(c);
   const L=c.level,o=c.combat??{},pick=(k,v)=>o[k]??v;
-  return baseSheet({...c,combat:{...o,bab:pick('bab',Math.floor(L*3/4)),fortitude:pick('fortitude',Math.floor(L/3)),reflex:pick('reflex',2+Math.floor(L/2)),will:pick('will',2+Math.floor(L/2))}});
+  // ponytail: only feats with a fixed, unconditional bonus; conditional ones (Point-Blank Shot, Weapon Focus…) go in Efectos
+  const FEAT_EFFECTS={'improved initiative':[['initiative','untyped',4]],'iron will':[['will','untyped',2]],'lightning reflexes':[['reflex','untyped',2]],'great fortitude':[['fortitude','untyped',2]],'dodge':[['ac','dodge',1]]};
+  const featEffects=(c.feats??[]).flatMap(f=>(FEAT_EFFECTS[norm(f.name)]??[]).length?[{name:f.name,sourceKind:'feat',source:f.name,active:true,modifiers:FEAT_EFFECTS[norm(f.name)].map(([target,type,value])=>({target,type,value}))}]:[]);
+  return baseSheet({...c,effects:[...(c.effects??[]),...featEffects],combat:{...o,bab:pick('bab',Math.floor(L*3/4)),fortitude:pick('fortitude',Math.floor(L/3)),reflex:pick('reflex',2+Math.floor(L/2)),will:pick('will',2+Math.floor(L/2))}});
 };
 // Only 'foundry-structured' API bonuses are trusted (see docs/api-bonificadores-dudosos.md)
 const BONUS_TARGETS={ac:'ac',allSavingThrows:'saves',fort:'fortitude',ref:'reflex',will:'will',init:'initiative',cmb:'cmb',cmd:'cmd',attack:'attack',damage:'damage',str:'ability:strength',dex:'ability:dexterity',con:'ability:constitution',int:'ability:intelligence',wis:'ability:wisdom',cha:'ability:cha'};
