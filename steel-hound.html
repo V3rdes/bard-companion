@@ -106,8 +106,9 @@
       <button class="btn sm" id="grit-gain">+1 grit (recuperado en combate)</button>
     </div>
     <section class="entries" id="api-feats" style="margin-top:12px"></section>
-    <p class="muted" style="font-size:12px;margin:10px 0 0">📌 Deeds: datos fijos, porque la API no los tiene (fuente: aonprd.com/GunslingerDeeds.aspx).</p>
+    <p class="muted" style="font-size:12px;margin:10px 0 0" id="deed-origin">📌 Deeds: cargando de la API…</p>
     <div class="field" style="margin-top:12px"><label for="deed1">Deed de nivel 1 (Amateur Gunslinger)</label><select id="deed1"></select></div>
+    <div class="field" style="margin-top:12px" id="talented-shot-field" hidden><label for="deed-talented">Talented Shot: agregar deed (ocupa un talento)</label><select id="deed-talented"></select></div>
     <section class="entries" id="deed-list" style="margin-top:10px"></section>
     <div class="field" style="margin-top:12px">
       <label for="deeds">Notas de deeds</label>
@@ -163,7 +164,7 @@ if(!Array.isArray(state.talents))state.talents=[];
 // deed1 was a default I filled in, not the player's choice: start empty under a new key
 delete state.deed1;state.deed??='';
 if(!state.apiFeats||typeof state.apiFeats!=='object')state.apiFeats={};
-// Feats come from the API (/api/feats); talents, deeds and class features are not in it and stay hardcoded.
+// Feats (/api/feats) and gunslinger deeds (/api/talents) come from the API; investigator talents and class features stay hardcoded for now.
 const API_FEATS=['Amateur Gunslinger','Gunsmithing','Extra Grit','Rapid Reload'];
 const FEAT_FALLBACK={'Amateur Gunslinger':'Grit (1 al empezar el día, máximo = mod. Sab, mín. 1) y un deed de pistolero de nivel 1.','Gunsmithing':'Fabricar y reparar armas de fuego y munición.'};
 const strip=v=>String(v??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
@@ -279,12 +280,28 @@ const TALENTS=[
 const REPEATABLE=new Set(['Alchemist Discovery','Rogue Talent']);
 const talentSlots=()=>state.level>=3?Math.floor((state.level-1)/2):0;
 const extraGrit=()=>state.talents.filter(t=>t.name.startsWith('Extra Grit')).length;
-// Gunslinger 1st-level deeds (Ultimate Combat 10) available through Amateur Gunslinger
+// Deeds come from the API (/api/talents?class=gunslinger&kind=deed). The Spanish summaries below are extra
+// help shown next to the API text; if the API can't be reached, these three level-1 deeds are the fallback.
 const DEEDS={
-  deadeye:['Deadeye (Ex)','1 grit por incremento de alcance más allá del primero','Más allá del primer incremento, el ataque a distancia va contra CA de toque (el −2 por incremento sigue).'],
-  dodge:["Gunslinger's Dodge (Ex)",'1 grit, acción inmediata','Ante un ataque a distancia: te movés 5 pies y +2 a la CA (provoca), o caés tumbado y +4 a la CA. Solo con armadura ligera o media y carga ligera.'],
-  quickclear:['Quick Clear (Ex)','Necesita 1 grit; gastándolo es acción de movimiento','Quita la condición de roto de un arma de fuego empuñada si vino de un fallo (misfire). Acción estándar.'],
+  'gunslinger-deadeye':['Deadeye (Ex)','1 grit por incremento de alcance más allá del primero','Más allá del primer incremento, el ataque a distancia va contra CA de toque (el −2 por incremento sigue).'],
+  'gunslinger-gunslinger-s-dodge':["Gunslinger's Dodge (Ex)",'1 grit, acción inmediata','Ante un ataque a distancia: te movés 5 pies y +2 a la CA (provoca), o caés tumbado y +4 a la CA. Solo con armadura ligera o media y carga ligera.'],
+  'gunslinger-quick-clear':['Quick Clear (Ex)','Necesita 1 grit; gastándolo es acción de movimiento','Quita la condición de roto de un arma de fuego empuñada si vino de un fallo (misfire). Acción estándar.'],
 };
+// Old saves stored short keys; map them to API slugs.
+state.deed={deadeye:'gunslinger-deadeye',dodge:'gunslinger-gunslinger-s-dodge',quickclear:'gunslinger-quick-clear'}[state.deed]??state.deed;
+if(!Array.isArray(state.talentedDeeds))state.talentedDeeds=[];
+let apiDeeds=null; // null = loading or failed; array of API rows once loaded
+async function loadApiDeeds(){
+  // Deeds of Renown have no level and aren't regular picks: left out.
+  try{const {data}=await PathfinderApi.searchTalents({class:'gunslinger',kind:'deed'});apiDeeds=data.filter(d=>d.min_level!=null);el('deed-origin').textContent='📌 Deeds desde la API (texto en inglés, con resumen en español donde lo hay).'}
+  catch(_){apiDeeds=null;el('deed-origin').textContent='⚠ No pude cargar los deeds de la API: se muestran los 3 de nivel 1 con texto fijo.'}
+  render();
+}
+const deedInfo=slug=>{const a=apiDeeds?.find(d=>d.slug===slug);const es=DEEDS[slug];
+  return a?{name:a.name+(a.ability_type?` (${a.ability_type})`:''),level:a.min_level,cost:es?.[1]??'',es:es?.[2]??'',text:a.description,source:a.source,url:a.source_url}
+    :es?{name:es[0],level:1,cost:es[1],es:es[2],text:'',source:'',url:''}:null};
+const level1Deeds=()=>apiDeeds?apiDeeds.filter(d=>d.min_level===1).map(d=>d.slug):Object.keys(DEEDS);
+const usedTalentSlots=()=>state.talents.length+state.talentedDeeds.length;
 function gritMax(){return Math.max(1,mod(state.wis))+2*extraGrit()}
 function trapfindingBonus(){return Math.max(1,Math.floor(state.level/2))}
 function studiedBonus(){return state.level>=4?Math.floor(state.level/2):0}
@@ -327,12 +344,19 @@ function render(){
   el('grit-left-2').textContent=gritMax()-state.gritSpent;
   el('grit-max-2').textContent=gritMax();
   el('grit-max-label').textContent=extraGrit()?`Máximo (mod. Sab + ${2*extraGrit()} Extra Grit)`:'Máximo (mod. Sab, mín. 1)';
-  el('talent-count').textContent=state.level<3?'Los talentos empiezan en nivel 3.':`${state.talents.length} de ${talentSlots()} elegidos (uno cada 2 niveles desde el 3).`;
+  el('talent-count').textContent=state.level<3?'Los talentos empiezan en nivel 3.':`${usedTalentSlots()} de ${talentSlots()} elegidos (uno cada 2 niveles desde el 3${state.talentedDeeds.length?`; ${state.talentedDeeds.length} usado(s) en deeds por Talented Shot`:''}).`;
   el('talent-list').innerHTML=state.talents.map((t,i)=>{const d=TALENTS.find(x=>x[0]===t.name);const api=state.apiFeats[featApiName(t.name)];return `<article class="entry"><div><h3>${esc(t.name)}${d?.[3]?' <span class="level-badge">*</span>':''}</h3><small>${api?'API: '+esc(api.benefit)+' · '+esc(api.source):esc(d?.[5]??'')+(d?' · '+esc(d[4]):'')}</small></div><button class="btn sm bad" data-talent-remove="${i}">Quitar</button></article>`}).join('')||'<div class="empty">Sin talentos elegidos.</div>';
   el('api-feats').innerHTML=state.level<2?'':['Amateur Gunslinger','Gunsmithing'].map(n=>{const a=state.apiFeats[n];return `<article class="entry"><div><h3>${esc(n)} <span class="level-badge">Packing Heat</span></h3><small>${a?'API: '+esc(a.benefit)+(a.source?' · '+esc(a.source):''):'⚠ Sin datos de la API todavía (texto fijo): '+esc(FEAT_FALLBACK[n])}</small></div>${a?.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Fuente ↗</a>`:''}</article>`}).join('');
-  el('deed1').innerHTML='<option value="">— Sin elegir —</option>'+Object.entries(DEEDS).map(([k,[n]])=>`<option value="${k}" ${state.deed===k?'selected':''}>${esc(n)}</option>`).join('');
-  const deeds=[...(DEEDS[state.deed]?[DEEDS[state.deed]]:[]),...(state.level>=4?[['Blind Shot (Su) · Shot in the Dark','1 grit','Ignora la probabilidad de fallo por ocultación con armas de fuego hasta el final del turno (no te deja ver al objetivo).']]:[])];
-  el('deed-list').innerHTML=deeds.map(([n,cost,text])=>`<article class="entry"><div><h3>${esc(n)}</h3><small><b>${esc(cost)}</b> · ${esc(text)}</small></div><button class="btn sm primary" data-deed-use>Usar (−1 grit)</button></article>`).join('')+(state.level>=11?'<div class="info-panel">Talented Shot: podés tomar un deed de pistolero en lugar de un talento (anotalo en Notas de deeds).</div>':'');
+  el('deed1').innerHTML='<option value="">— Sin elegir —</option>'+level1Deeds().map(s=>`<option value="${esc(s)}" ${state.deed===s?'selected':''}>${esc(deedInfo(s)?.name??s)}</option>`).join('');
+  // Talented Shot (11th): a gunslinger deed of level (investigator level − 4) or lower, in place of a talent.
+  const talentedMax=state.level-4, taken=new Set([state.deed,...state.talentedDeeds]);
+  el('talented-shot-field').hidden=!(state.level>=11&&apiDeeds);
+  el('deed-talented').innerHTML='<option value="">— Agregar deed —</option>'+(apiDeeds??[]).filter(d=>d.min_level<=talentedMax&&!taken.has(d.slug)).sort((a,b)=>a.min_level-b.min_level||a.name.localeCompare(b.name)).map(d=>`<option value="${esc(d.slug)}">N${d.min_level} · ${esc(d.name)}</option>`).join('');
+  const deedCard=(slug,badge,removable)=>{const d=deedInfo(slug);if(!d)return '';
+    return `<article class="entry"><div><h3>${esc(d.name)} <span class="level-badge">${esc(badge)}</span></h3>${d.cost||d.es?`<small>${d.cost?`<b>${esc(d.cost)}</b> · `:''}${esc(d.es)}</small>`:''}${d.text?`<details style="margin-top:4px"><summary class="muted" style="font-size:12px;cursor:pointer">Texto completo (API${d.source?' · '+esc(d.source):''})</summary><div style="font-size:12.5px;white-space:pre-line;margin-top:4px">${esc(d.text)}</div></details>`:''}</div><div class="row"><button class="btn sm primary" data-deed-use>Usar (−1 grit)</button>${removable?`<button class="btn sm bad" data-deed-remove="${esc(slug)}">Quitar</button>`:''}</div></article>`};
+  el('deed-list').innerHTML=(state.deed?deedCard(state.deed,'Amateur Gunslinger',false):'')
+    +state.talentedDeeds.map(s=>deedCard(s,'Talented Shot',true)).join('')
+    +(state.level>=4?`<article class="entry"><div><h3>Blind Shot (Su) <span class="level-badge">Shot in the Dark</span></h3><small><b>1 grit</b> · Ignora la probabilidad de fallo por ocultación con armas de fuego hasta el final del turno (no te deja ver al objetivo).</small></div><button class="btn sm primary" data-deed-use>Usar (−1 grit)</button></article>`:'');
   el('deeds').value=state.deeds;
   el('studied-target').value=state.studiedTarget;
   el('studied-bonus-info').innerHTML=state.level<4
@@ -357,16 +381,18 @@ el('insp-spend-2').onclick=()=>{if(inspirationMax()-state.inspirationSpent<2){to
 el('insp-restore').onclick=()=>{state.inspirationSpent=0;save();render()};
 el('grit-spend').onclick=()=>{if(gritMax()-state.gritSpent<1){toast('Sin grit');return}state.gritSpent++;save();render()};
 el('deed1').onchange=e=>{state.deed=e.target.value;save();render()};
-el('deed-list').addEventListener('click',e=>{if(!e.target.closest('[data-deed-use]'))return;if(gritMax()-state.gritSpent<1){toast('Sin grit');return}state.gritSpent++;save();render();toast('Gastaste 1 grit')});
+el('deed-talented').onchange=e=>{const s=e.target.value;if(!s)return;state.talentedDeeds.push(s);save();render();toast(usedTalentSlots()>talentSlots()?'Deed agregado (ojo: superás los talentos de tu nivel)':'Deed agregado')};
+el('deed-list').addEventListener('click',e=>{const rm=e.target.closest('[data-deed-remove]');if(rm){state.talentedDeeds=state.talentedDeeds.filter(s=>s!==rm.dataset.deedRemove);save();render();return}
+  if(!e.target.closest('[data-deed-use]'))return;if(gritMax()-state.gritSpent<1){toast('Sin grit');return}state.gritSpent++;save();render();toast('Gastaste 1 grit')});
 el('talent-list').addEventListener('click',e=>{const b=e.target.closest('[data-talent-remove]');if(!b)return;state.talents.splice(+b.dataset.talentRemove,1);state.gritSpent=Math.min(state.gritSpent,gritMax());save();render()});
 el('add-talent').onclick=()=>{
   const owned=new Set(state.talents.map(t=>t.name));
   const why=([n,l,pre])=>owned.has(n)&&!REPEATABLE.has(n)?'Ya lo tenés':l>state.level?`Nivel ${l}`:pre&&TALENTS.some(t=>t[0]===pre)&&!owned.has(pre)?`Requiere ${pre}`:'';
   const draw=q=>el('talent-options').innerHTML=TALENTS.filter(t=>!q||(t[0]+' '+t[5]).toLowerCase().includes(q)).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(t=>{const w=why(t);return `<div class="entry" style="margin-bottom:8px"><div><h3 style="font-size:14px">${esc(t[0])}${t[3]?' <span class="level-badge">*</span>':''} <span class="level-badge">N${t[1]}</span></h3><small>${state.apiFeats[featApiName(t[0])]?'API: '+esc(state.apiFeats[featApiName(t[0])].benefit):esc(t[5])}${t[2]?' · Requisito: '+esc(t[2]):''} · ${esc(t[4])}</small></div><button class="btn sm primary" data-pick-talent="${esc(t[0])}" ${w?'disabled title="'+esc(w)+'"':''}>${w?esc(w):'＋ Elegir'}</button></div>`}).join('');
-  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">INVESTIGATOR</div><h2>Elegir talento</h2><p class="muted">${state.talents.length} de ${talentSlots()} elegidos. * = talento de studied combat (solo uno se aplica por ataque). Los requisitos que no son talentos los tenés que revisar vos.</p><input id="talent-q" class="search" type="search" placeholder="Filtrar…" style="width:100%;margin-bottom:10px"/><div id="talent-options"></div><p><a href="https://aonprd.com/InvestigatorTalents.aspx" target="_blank" rel="noopener noreferrer">Lista completa en Archives of Nethys ↗</a></p>`);
+  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">INVESTIGATOR</div><h2>Elegir talento</h2><p class="muted">${usedTalentSlots()} de ${talentSlots()} elegidos. * = talento de studied combat (solo uno se aplica por ataque). Los requisitos que no son talentos los tenés que revisar vos.</p><input id="talent-q" class="search" type="search" placeholder="Filtrar…" style="width:100%;margin-bottom:10px"/><div id="talent-options"></div><p><a href="https://aonprd.com/InvestigatorTalents.aspx" target="_blank" rel="noopener noreferrer">Lista completa en Archives of Nethys ↗</a></p>`);
   draw('');
   el('talent-q').oninput=e=>draw(e.target.value.trim().toLowerCase());
-  el('talent-options').addEventListener('click',e=>{const b=e.target.closest('[data-pick-talent]');if(!b)return;state.talents.push({name:b.dataset.pickTalent});save();el('modal-root').innerHTML='';render();toast(state.talents.length>talentSlots()?'Talento agregado (ojo: superás los de tu nivel)':'Talento agregado')});
+  el('talent-options').addEventListener('click',e=>{const b=e.target.closest('[data-pick-talent]');if(!b)return;state.talents.push({name:b.dataset.pickTalent});save();el('modal-root').innerHTML='';render();toast(usedTalentSlots()>talentSlots()?'Talento agregado (ojo: superás los de tu nivel)':'Talento agregado')});
 };
 el('grit-gain').onclick=()=>{state.gritSpent=Math.max(0,state.gritSpent-1);save();render()};
 el('deeds').addEventListener('change',e=>{state.deeds=e.target.value;save()});
@@ -463,6 +489,7 @@ el('search-api').onclick=()=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')el('modal-root').innerHTML=''});
 render();
 loadApiFeats();
+loadApiDeeds();
 </script>
 </body>
 </html>
