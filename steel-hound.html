@@ -529,6 +529,9 @@ PathfinderApi.itemRecord=record=>{
 };
 const sheetChanged=msg=>{
   if(pendingEffect){const e=pendingEffect;pendingEffect=null;if((state.sheet.inventory??[]).some(i=>i.id===e.equipmentId)){state.sheet.effects=[...(state.sheet.effects??[]),e];msg='Objeto agregado con sus bonificadores; equipalo para que cuenten.'}}
+  // An item removed from the inventory takes its auto-created API effect with it (manual effects are left alone).
+  const ids=new Set((state.sheet.inventory??[]).map(i=>i.id));
+  if(state.sheet.effects)state.sheet.effects=state.sheet.effects.filter(e=>!(e.equipmentId&&!ids.has(e.equipmentId)&&String(e.notes??'').startsWith('Creado automáticamente')));
   save();render();if(msg)toast(msg);
 };
 el('edit-sheet').onclick=()=>partyView.entries(sheet(),sheetChanged);
