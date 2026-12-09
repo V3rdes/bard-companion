@@ -11,7 +11,7 @@
     .app{width:min(980px,100%);margin:auto;padding:24px 16px 70px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:var(--gold);font-weight:800}.top{display:flex;justify-content:space-between;gap:15px;align-items:start;margin-bottom:24px}h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(27px,6vw,40px);margin:6px 0 3px}.subtitle{color:var(--muted);font-size:13px}.crest{width:48px;height:48px;border:1px solid #8b7154;background:#3b3440;border-radius:14px;display:grid;place-items:center;font-size:26px}
     .dash{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px}.card{background:linear-gradient(145deg,#1b2b43,#152137);border:1px solid #354259;border-radius:16px;padding:14px 15px}.hero-number{font-size:27px;font-weight:800;color:var(--gold)}.smalllabel{color:var(--muted);font-size:11.5px}
     .headrow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:28px 0 11px}.section-title{font-family:Georgia,serif;font-size:21px;font-weight:500;margin:0}
-    .slot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.slot{background:var(--panel);padding:12px;border:1px solid var(--line);border-radius:14px}.slot .metric{font-size:22px;font-weight:800;margin:4px 0 7px}.slot .metric em{font-size:12px;font-style:normal;font-weight:400;color:var(--muted)}.slot .pips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px}.pip{height:9px;width:15px;border-radius:3px;background:#546078}.pip.on{background:var(--mint)}.slot-actions{display:flex;gap:6px}.slot-actions button{flex:1;min-height:31px}
+    .slot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.slot{background:var(--panel);padding:12px;border:1px solid var(--line);border-radius:14px}.slot .metric{font-size:22px;font-weight:800;margin:4px 0 7px}.slot .metric em{font-size:12px;font-style:normal;font-weight:400;color:var(--muted)}.slot .pips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px}.pip{height:9px;width:15px;border-radius:3px;background:#546078}.pip.on{background:var(--mint)}.pip.prep{background:var(--gold)}.slot-actions{display:flex;gap:6px}.slot-actions button{flex:1;min-height:31px}
     .btn{border:1px solid #526178;border-radius:10px;background:#243750;color:var(--text);padding:8px 12px;font-weight:600;white-space:nowrap}.btn:hover:not(:disabled){background:#314b67}.btn.primary{background:var(--gold);border-color:var(--gold);color:#1d2430}.btn.primary:hover:not(:disabled){background:#ffe3b5}.btn.ghost{background:transparent}.btn.bad{border-color:#85535a;color:#ffc3c1}.btn.sm{font-size:12px;padding:6px 9px;min-height:33px}
     .pool{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:10px}
     .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.field{margin:9px 0}.field label{display:block;font-size:12px;font-weight:700;color:#d0d9e4;margin:0 0 5px}.field input,.field select,.field textarea{width:100%;border-radius:10px;padding:10px;background:#0e1a2b;border:1px solid #5a667a;color:white}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -49,6 +49,10 @@
   <div class="headrow"><h2 class="section-title">Extractos por día</h2><button class="btn sm" id="rest">↻ Descanso diario</button></div>
   <section id="slot-grid" class="slot-grid" aria-label="Extractos restantes por nivel"></section>
   <div id="known-reminder" class="info-panel hidden"></div>
+
+  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Extractos preparados</h2><button class="btn sm primary" id="prepare">⚗ Preparar extracto</button></div>
+  <p class="muted" style="font-size:12px;margin-top:0">Dorado = preparado, verde = espacio libre para mezclar en el momento (1 minuto). Un extracto dura 1 día y después pierde su efecto: los que no uses <b>no pasan al día siguiente</b> y el descanso los borra.</p>
+  <section class="entries" id="prepared-list"></section>
 
   <div class="headrow" style="margin-top:28px"><h2 class="section-title">Fórmulas conocidas</h2><div class="row">
     <button class="btn sm" id="search-api">🔎 Buscar en API Pathfinder 1e</button>
@@ -111,17 +115,20 @@ const esc = s => String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>
 const fresh = () => ({
   schema:1, name:'Mi investigator', level:4, int:18, wis:12,
   spent:{1:0,2:0,3:0,4:0,5:0,6:0},
-  formulae:[],
+  formulae:[], prepared:[],
   inspirationSpent:0, gritSpent:0, deeds:'', studiedTarget:'',
   lastRest:new Date().toISOString(),
 });
 let state;
 try{const raw=localStorage.getItem(STORAGE_KEY);state=raw?JSON.parse(raw):fresh();if(!Array.isArray(state.formulae))throw Error('incompleto')}catch(_){state=fresh()}
 const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(_){toast('No pude guardar localmente.')}};
+if(!Array.isArray(state.prepared))state.prepared=[];
 let filter='';
 
 function totalExtracts(l){const base=BASE_SLOTS[state.level]?.[l-1]||0;if(!base)return 0;const m=mod(state.int);return base+((m>=l)?(1+Math.floor((m-l)/4)):0)}
 function remaining(l){return Math.max(0,totalExtracts(l)-(state.spent[l]||0))}
+function preparedAt(l){return state.prepared.filter(p=>p.level===l).length}
+function openSlots(l){return Math.max(0,remaining(l)-preparedAt(l))}
 function setSpent(l,d){state.spent[l]=Math.max(0,Math.min(totalExtracts(l),(state.spent[l]||0)+d));save();render()}
 function extractDC(level){return 10+level+mod(state.int)}
 function knownAllowed(){return Math.max(2,2+Math.max(0,mod(state.int)))+(state.level-1)}
@@ -145,7 +152,10 @@ function render(){
   el('s-grit-max').textContent=`de ${gritMax()} máx.`;
 
   const levels=[1,2,3,4,5,6].filter(l=>totalExtracts(l)>0);
-  el('slot-grid').innerHTML=levels.map(l=>{const total=totalExtracts(l),rem=remaining(l);return `<article class="slot"><div class="smalllabel">Nivel ${l} · DC ${extractDC(l)}</div><div class="metric">${rem}<em> / ${total}</em></div><div class="pips">${Array.from({length:total},(_,i)=>`<span class="pip ${i<rem?'on':''}"></span>`).join('')}</div><div class="slot-actions"><button class="btn sm" data-restore="${l}" ${rem===total?'disabled':''}>＋</button><button class="btn sm primary" data-spend="${l}" ${rem===0?'disabled':''}>− usar</button></div></article>`}).join('') || '<p class="muted">Sin extractos todavía a este nivel.</p>';
+  el('slot-grid').innerHTML=levels.map(l=>{const total=totalExtracts(l),rem=remaining(l),prep=preparedAt(l),open=openSlots(l);return `<article class="slot"><div class="smalllabel">Nivel ${l} · DC ${extractDC(l)}</div><div class="metric">${rem}<em> / ${total}</em></div><div class="smalllabel">${prep} preparado(s) · ${open} libre(s)</div><div class="pips">${Array.from({length:total},(_,i)=>`<span class="pip ${i<prep?'prep':i<rem?'on':''}"></span>`).join('')}</div><div class="slot-actions"><button class="btn sm" data-restore="${l}" ${rem===total?'disabled':''}>＋</button><button class="btn sm primary" data-spend="${l}" title="Mezclar y usar un extracto en el momento" ${open===0?'disabled':''}>− usar libre</button></div></article>`}).join('') || '<p class="muted">Sin extractos todavía a este nivel.</p>';
+
+  const groups=Object.values(state.prepared.reduce((g,p)=>{const k=p.level+'|'+p.name;(g[k]||=({...p,count:0})).count++;return g},{})).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
+  el('prepared-list').innerHTML=groups.length?groups.map(p=>`<article class="entry"><div><h3>${esc(p.name)} <span class="level-badge">N${p.level}</span> <b style="color:var(--gold)">×${p.count}</b></h3><small>DC ${extractDC(p.level)}</small></div><div class="row"><button class="btn sm primary" data-drink="${esc(p.uid)}">Usar 1</button><button class="btn sm" data-more="${esc(p.uid)}" title="Preparar otro igual" ${openSlots(p.level)?'':'disabled'}>＋</button><button class="btn sm ghost" data-unprep="${esc(p.uid)}" title="Me equivoqué: liberar un espacio">−</button></div></article>`).join(''):'<div class="empty">Nada preparado. Tocá «Preparar extracto» para elegir de tus fórmulas.</div>';
 
   const rem=el('known-reminder');const missing=knownAllowed()-state.formulae.length;
   rem.classList.toggle('hidden',missing<=0);
@@ -166,8 +176,15 @@ function render(){
     : `<b>Studied Combat</b>: acción de movimiento para estudiar un objetivo visible. +${studiedBonus()} perspicacia a ataques cuerpo a cuerpo y como daño de precisión contra él, dura ${Math.max(1,mod(state.int))} asalto(s) o hasta usar Studied Strike. No se puede re-estudiar al mismo objetivo en 24h sin gastar 1 inspiración.<br/><b>Studied Strike</b> (acción gratuita en un golpe exitoso cuerpo a cuerpo contra el objetivo estudiado): +${studiedStrikeDice()}d6 de daño de precisión. No se multiplica en crítico.`;
 }
 
-el('slot-grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.spend)setSpent(+b.dataset.spend,1);if(b.dataset.restore)setSpent(+b.dataset.restore,-1)});
-el('rest').addEventListener('click',()=>{if(!confirm('¿Descanso diario? Restaura extractos preparados e inspiración; el grit vuelve a 1 (o se mantiene si ya tenías más).'))return;state.spent={1:0,2:0,3:0,4:0,5:0,6:0};state.inspirationSpent=0;state.gritSpent=Math.max(0,gritMax()-1);state.lastRest=new Date().toISOString();save();render();toast('Descanso completado')});
+el('slot-grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.spend&&openSlots(+b.dataset.spend)>0)setSpent(+b.dataset.spend,1);if(b.dataset.restore)setSpent(+b.dataset.restore,-1)});
+el('rest').addEventListener('click',()=>{if(!confirm('¿Descanso diario? Recupera los espacios de extractos (los preparados sin usar se pierden) e inspiración; el grit vuelve a 1 (o se mantiene si ya tenías más).'))return;state.spent={1:0,2:0,3:0,4:0,5:0,6:0};state.prepared=[];state.inspirationSpent=0;state.gritSpent=Math.max(0,gritMax()-1);state.lastRest=new Date().toISOString();save();render();toast('Descanso completado')});
+el('prepared-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const uid=b.dataset.drink||b.dataset.unprep||b.dataset.more;const p=state.prepared.find(x=>x.uid===uid);if(!p)return;if(b.dataset.more){prepare(p,1);return}state.prepared=state.prepared.filter(x=>x.uid!==uid);if(b.dataset.drink){state.spent[p.level]=(state.spent[p.level]||0)+1;toast(`Usaste ${p.name}`)}save();render()});
+function prepare(f,qty){const n=Math.min(qty,openSlots(f.level));if(n<1){toast('Sin espacio libre de ese nivel');return false}for(let i=0;i<n;i++)state.prepared.push({uid:f.id+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:f.name,level:f.level});save();render();toast(n<qty?`Solo había espacio para ${n}: ${f.name} ×${n}`:`${f.name} ×${n} preparado`);return true}
+el('prepare').onclick=()=>{
+  const options=state.formulae.filter(f=>f.level>=1&&openSlots(f.level)>0).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
+  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">ALQUIMIA</div><h2>Preparar extracto</h2><p class="muted">Elegí cuántas copias querés de cada una. Solo aparecen niveles con espacio libre.</p><div id="prep-options">${options.length?options.map(f=>`<div class="entry" style="margin-bottom:8px"><div><h3 style="font-size:14px">${esc(f.name)} <span class="level-badge">N${f.level}</span></h3><small>${openSlots(f.level)} libre(s) de nivel ${f.level}</small></div><div class="row"><input type="number" aria-label="Cantidad" data-qty="${esc(f.id)}" min="1" max="${openSlots(f.level)}" value="1" style="width:56px"/><button class="btn sm primary" data-prep="${esc(f.id)}">＋ Preparar</button></div></div>`).join(''):'<div class="empty">No hay espacios libres o no tenés fórmulas de nivel 1+.</div>'}</div>`);
+  el('prep-options').addEventListener('click',e=>{const b=e.target.closest('[data-prep]');if(!b)return;const f=state.formulae.find(x=>x.id===b.dataset.prep);if(!f)return;const qty=Math.max(1,parseInt(el('prep-options').querySelector(`[data-qty="${CSS.escape(f.id)}"]`).value,10)||1);if(prepare(f,qty))el('modal-root').innerHTML=''});
+};
 el('search').addEventListener('input',e=>{filter=e.target.value;render()});
 el('formula-list').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;state.formulae=state.formulae.filter(f=>f.id!==b.dataset.remove);save();render()});
 
