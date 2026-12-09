@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#121b2b" />
   <title>Steel Hound · Investigator · Pathfinder 1e</title>
+  <link rel="stylesheet" href="./src/styles.css" />
   <style>
     :root{color-scheme:dark;--base:#0b1320;--panel:#152238;--panel2:#1b2b42;--line:#34445a;--muted:#b2bdcc;--text:#f1f0ea;--gold:#edc886;--mint:#8ee5c1;--red:#f2aaa7;--surface:#24334a}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 80% -30%,#263452 0,transparent 40%),var(--base);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:var(--mint)}button:disabled{opacity:.38;cursor:not-allowed}
@@ -36,7 +37,7 @@
 
   <section class="dash" aria-label="Resumen">
     <div class="card"><div class="smalllabel">Nivel</div><div class="hero-number" id="s-level">4</div><div class="smalllabel">Investigator</div></div>
-    <div class="card"><div class="smalllabel">Fórmulas conocidas</div><div class="hero-number" id="s-known">0</div><div class="smalllabel" id="s-known-max">de 0 permitidas</div></div>
+    <div class="card"><div class="smalllabel">Fórmulas conocidas</div><div class="hero-number" id="s-known">0</div><div class="smalllabel" id="s-known-max">sin límite</div></div>
     <div class="card"><div class="smalllabel">Extractos hoy</div><div class="hero-number" id="s-extracts-left">0</div><div class="smalllabel">sin contar trucos</div></div>
     <div class="card"><div class="smalllabel">Grit</div><div class="hero-number" id="s-grit">0</div><div class="smalllabel" id="s-grit-max">de 0 máx.</div></div>
   </section>
@@ -45,6 +46,20 @@
   <div class="info-panel">
     DC de extracto = 10 + nivel + mod. Int. Inspiración, grit y Trapfinding se recalculan solos al cambiar nivel/Int/Sab.
   </div>
+  <p id="s-hp" class="muted" style="margin:6px 0"></p>
+  <div class="row" style="margin-top:10px">
+    <button class="btn sm" id="edit-sheet">📋 Hoja (habilidades, dotes, rasgos)</button>
+    <button class="btn sm" id="show-combat">⚔ Combate</button>
+    <button class="btn sm" id="show-weapons">🔫 Armas</button>
+    <button class="btn sm" id="show-inventory">🎒 Equipo</button>
+    <button class="btn sm" id="show-effects">✨ Efectos</button>
+  </div>
+
+  <details style="margin-top:28px">
+    <summary class="section-title" style="cursor:pointer">Aptitudes de clase</summary>
+    <section class="entries" id="feature-list" style="margin-top:11px"></section>
+    <p class="muted" id="feature-next" style="font-size:12px"></p>
+  </details>
 
   <div class="headrow"><h2 class="section-title">Extractos por día</h2><button class="btn sm" id="rest">↻ Descanso diario</button></div>
   <section id="slot-grid" class="slot-grid" aria-label="Extractos restantes por nivel"></section>
@@ -74,18 +89,24 @@
     </div>
   </div>
 
+  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Talentos de investigador</h2><button class="btn sm primary" id="add-talent">＋ Elegir talento</button></div>
+  <p class="muted" id="talent-count" style="margin:0 0 9px"></p>
+  <section class="entries" id="talent-list"></section>
+
   <div class="headrow" style="margin-top:28px"><h2 class="section-title">Grit &amp; Deeds (Packing Heat)</h2></div>
   <div class="card">
     <div class="pool">
       <div><div class="smalllabel">Grit actual</div><div class="hero-number" id="grit-left-2">0</div></div>
-      <div><div class="smalllabel">Máximo (mod. Sab, mín. 1)</div><div class="hero-number" id="grit-max-2">0</div></div>
+      <div><div class="smalllabel" id="grit-max-label">Máximo (mod. Sab, mín. 1)</div><div class="hero-number" id="grit-max-2">0</div></div>
     </div>
     <div class="row">
       <button class="btn sm" id="grit-spend">Gastar 1 grit</button>
       <button class="btn sm" id="grit-gain">+1 grit (recuperado en combate)</button>
     </div>
+    <div class="field" style="margin-top:12px"><label for="deed1">Deed de nivel 1 (Amateur Gunslinger)</label><select id="deed1"></select></div>
+    <section class="entries" id="deed-list" style="margin-top:10px"></section>
     <div class="field" style="margin-top:12px">
-      <label for="deeds">Deeds elegidos (Amateur Gunslinger + Shot in the Dark)</label>
+      <label for="deeds">Notas de deeds</label>
       <textarea id="deeds" rows="3" placeholder="Ej.: Deadeye (1er nivel, via Amateur Gunslinger); Blind Shot (Su, nivel 4, Shot in the Dark) — 1 grit: ignora % de fallo por ocultación con armas de fuego hasta el final del turno."></textarea>
     </div>
     <p class="muted" style="font-size:12px;margin-top:8px">Packing Heat (nivel 2, reemplaza Poison Lore): Amateur Gunslinger + Gunsmithing como dotes de bonificación, más una pistola/rifle abollado. Resistencia a veneno NO se reemplaza (+2 a nivel 2, +4 a 5, +6 a 8, inmune a 11).</p>
@@ -103,10 +124,21 @@
   </footer>
 </main>
 <div id="modal-root"></div>
+<script src="./src/party.js"></script>
+<script src="./src/combat-rules.js"></script>
+<script src="./src/bard-rules.js"></script>
+<script src="./src/combat-data.js"></script>
+<script src="./src/pathfinder-api.js"></script>
+<script src="./src/combat-view.js"></script>
+<script src="./src/party-view.js"></script>
 <script>
 'use strict';
 const STORAGE_KEY = 'steel-hound:save:v1';
 const API_BASE = 'https://api-pathfinder1e.vercel.app';
+// The API answers with Cache-Control max-age=3600, so the browser kept serving old searches even after F5.
+// no-cache makes it check with the server every time (shared bard files stay untouched).
+const baseFetch=window.fetch.bind(window);
+window.fetch=(input,init={})=>String(input?.url??input).startsWith(API_BASE)?baseFetch(input,{...init,cache:'no-cache'}):baseFetch(input,init);
 const BASE_SLOTS={1:[1,0,0,0,0,0],2:[2,0,0,0,0,0],3:[3,0,0,0,0,0],4:[3,1,0,0,0,0],5:[4,2,0,0,0,0],6:[4,3,0,0,0,0],7:[4,3,1,0,0,0],8:[4,4,2,0,0,0],9:[5,4,3,0,0,0],10:[5,4,3,1,0,0],11:[5,4,4,2,0,0],12:[5,5,4,3,0,0],13:[5,5,4,3,1,0],14:[5,5,4,4,2,0],15:[5,5,5,4,3,0],16:[5,5,5,4,3,1],17:[5,5,5,4,4,2],18:[5,5,5,5,4,3],19:[5,5,5,5,5,4],20:[5,5,5,5,5,5]};
 const mod = score => Math.floor((score-10)/2);
 const el = id => document.getElementById(id);
@@ -116,13 +148,18 @@ const fresh = () => ({
   schema:1, name:'Mi investigator', level:4, int:18, wis:12,
   spent:{1:0,2:0,3:0,4:0,5:0,6:0},
   formulae:[], prepared:[],
-  inspirationSpent:0, gritSpent:0, deeds:'', studiedTarget:'',
+  inspirationSpent:0, gritSpent:0, deeds:'', studiedTarget:'', talents:[], deed1:'deadeye',
   lastRest:new Date().toISOString(),
 });
 let state;
 try{const raw=localStorage.getItem(STORAGE_KEY);state=raw?JSON.parse(raw):fresh();if(!Array.isArray(state.formulae))throw Error('incompleto')}catch(_){state=fresh()}
 const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(_){toast('No pude guardar localmente.')}};
 if(!Array.isArray(state.prepared))state.prepared=[];
+if(!Array.isArray(state.talents))state.talents=[];
+state.deed1??='deadeye';
+if(!state.sheet||typeof state.sheet!=='object')state.sheet={};
+// ponytail: same character shape as the bard app, so its Combat/Equipment/Effects/Sheet views work unchanged
+function sheet(){return Object.assign(state.sheet,{id:'steel-hound',name:state.name,className:'Investigator',archetypes:'Steel Hound',level:state.level,intelligence:state.int,wisdom:state.wis,spellMode:'manual',castingAbility:'intelligence'})}
 let filter='';
 
 function totalExtracts(l){const base=BASE_SLOTS[state.level]?.[l-1]||0;if(!base)return 0;const m=mod(state.int);return base+((m>=l)?(1+Math.floor((m-l)/4)):0)}
@@ -130,10 +167,105 @@ function remaining(l){return Math.max(0,totalExtracts(l)-(state.spent[l]||0))}
 function preparedAt(l){return state.prepared.filter(p=>p.level===l).length}
 function openSlots(l){return Math.max(0,remaining(l)-preparedAt(l))}
 function setSpent(l,d){state.spent[l]=Math.max(0,Math.min(totalExtracts(l),(state.spent[l]||0)+d));save();render()}
+// Investigator (ACG p.30) + Steel Hound (ACG p.103), verified against aonprd.com
+const FEATURES=[
+  [1,'Alquimia (Alchemy)',()=>`Prepara extractos (ver abajo). +${state.level} a Artesanía (alquimia) para objetos alquímicos; identifica pociones como con detectar magia.`],
+  [1,'Inspiración (Inspiration)',()=>`Reserva de ${inspirationMax()} por día. +1d6 gratis a una prueba de habilidad o característica; Conocimiento, Lingüística y Conocimiento de conjuros entrenados no gastan. Ataque o salvación: 2 usos.`],
+  [1,'Buscar trampas (Trapfinding)',()=>`+${trapfindingBonus()} a Percepción para encontrar trampas y a Inutilizar mecanismo; puede desactivar trampas mágicas.`],
+  [1,'Competencias (Steel Hound)',()=>'Armas sencillas, estoque, cachiporra y un tipo de arma de fuego; armadura ligera; sin escudos. Reemplaza las competencias normales.'],
+  [2,'Packing Heat (reemplaza Saber de venenos)',()=>'Dotes adicionales Amateur Gunslinger y Gunsmithing, más un arma de fuego abollada como la del pistolero.'],
+  [2,'Resistencia a venenos',()=>state.level>=11?'Inmune a venenos.':`+${state.level>=8?6:state.level>=5?4:2} a salvaciones contra veneno (+4 a nivel 5, +6 a 8, inmune a 11).`],
+  [3,'Talentos de investigador',()=>{const n=Math.floor((state.level-1)/2);return `Tenés ${n} talento(s) (uno cada 2 niveles desde el 3). Steel Hound puede tomar Extra Grit o Rapid Reload en lugar de un talento.`}],
+  [3,'Recuerdo agudo (Keen recollection)',()=>'Puede hacer cualquier prueba de Conocimiento sin estar entrenado.'],
+  [3,'Sentido de trampas (Trap sense)',()=>{const b=Math.min(6,Math.floor(state.level/3));return `+${b} a Reflejos contra trampas y +${b} de esquiva a la CA contra ataques de trampas.`}],
+  [4,'Studied combat / Studied strike',()=>`+${studiedBonus()} de perspicacia a ataque y daño cuerpo a cuerpo contra el objetivo estudiado; golpe estudiado +${studiedStrikeDice()}d6 de precisión. Detalle más abajo.`],
+  [4,'Shot in the Dark → Blind Shot (reemplaza Alquimia rápida)',()=>'1 grit: ignora la probabilidad de fallo por ocultación con armas de fuego hasta el final del turno (no te deja ver al objetivo).'],
+  [11,'Talented Shot',()=>`Puede tomar un deed de pistolero de nivel ${state.level-4} o menos en lugar de un talento.`],
+  [20,'Inspiración verdadera (True inspiration)',()=>'Inspiración gratis en todas las pruebas de habilidad y característica; el dado pasa a 2d6.'],
+];
 function extractDC(level){return 10+level+mod(state.int)}
-function knownAllowed(){return Math.max(2,2+Math.max(0,mod(state.int)))+(state.level-1)}
+// Formulae gained for free by level (2 + Int mod at 1st, +1 per level). There is no cap: more can be copied from
+// alchemist/investigator formula books or a wizard's spellbook (ACG, Alchemy).
+function freeFormulae(){return Math.max(2,2+Math.max(0,mod(state.int)))+(state.level-1)}
 function inspirationMax(){return Math.max(1,Math.floor(state.level/2)+mod(state.int))}
-function gritMax(){return Math.max(1,mod(state.wis))}
+// Investigator talents (aonprd.com/InvestigatorTalents.aspx) + Steel Hound feat options. [name, min level, prereq, studied*, source, effect]
+const TALENTS=[
+  ['Blinding Strike',17,'',1,'ACG 32','Golpe estudiado: ciego permanente si falla Fortaleza; si la supera, deslumbrado 1d4 asaltos.'],
+  ['Confusing Strike',19,'',1,'ACG 32','Golpe estudiado: confundido 1d4+1 asaltos si falla Fortaleza (1 asalto si la supera).'],
+  ['Deafening Strike',15,'',1,'ACG 32','Golpe estudiado: sordo permanente si falla Fortaleza (1 asalto si la supera).'],
+  ['Domino Effect',5,'',1,'Advanced Class Origins 15','Tras dañar con golpe estudiado, acción gratuita para aplicar studied combat a un enemigo adyacente.'],
+  ['Iconclastic Strike',13,'',1,'Inner Sea Intrigue 31','Tras el golpe estudiado, romper (sunder) como acción gratuita; reglas especiales para símbolos sagrados y pergaminos divinos.'],
+  ['Numerical Strike',5,'',1,"Disciple's Doctrine 17",'1/día, en crítico con golpe estudiado, daño promedio en vez de tirar; +1 uso gastando inspiración.'],
+  ['Numerical Strike, Greater',13,'Numerical Strike',1,"Disciple's Doctrine 17",'1/día, en crítico con golpe estudiado, daño máximo; +1 uso gastando inspiración.'],
+  ['Numerical Strike, Masterful',17,'Numerical Strike, Greater',1,"Disciple's Doctrine 17",'Ambos Numerical Strike 3/día cada uno sin gastar inspiración.'],
+  ['Prolonged Study',13,'',1,'Advanced Class Origins 15','Studied combat dura 2 × mod. Int asaltos (mín. 2) o hasta el golpe estudiado.'],
+  ['Repositioning Strike',13,'',1,'ACG 32','Tras el golpe estudiado, reposicionar como acción gratuita sin provocar ataques de oportunidad.'],
+  ['Sapping Offensive',5,'',1,'ACG 32','Quien recibe un golpe estudiado no puede hacer ataques de oportunidad durante 1 asalto.'],
+  ['Sickening Offensive',7,'',1,'ACG 32','Quien recibe un golpe estudiado queda mareado (sickened) 1 asalto.'],
+  ['Silencing Strike',15,'',1,'Inner Sea Intrigue 31','Si falla Fortaleza no puede hablar 1d4+1 asaltos (1 asalto si la supera).'],
+  ['Slowing Strike',7,'',1,'Advanced Class Origins 15','Si falla Fortaleza, −5 pies a sus velocidades hasta curarse (curar heridas o Sanar CD 15).'],
+  ['Stealing Strike',13,'',1,'ACG 32','Tras el golpe estudiado, robar (steal) como acción gratuita sin provocar ataques de oportunidad.'],
+  ['Timed Strike',1,'',1,'Advanced Class Origins 15','El golpe estudiado suma daño igual a los asaltos seguidos que estudiaste al objetivo.'],
+  ['Toppling Strike',9,'',1,'ACG 32','Tras el golpe estudiado, derribar como acción gratuita sin provocar ataques de oportunidad.'],
+  ['Twilight Talon Improvisation',1,'',1,'Inner Sea Intrigue 31','Golpe estudiado con arma improvisada: truco sucio como acción gratuita (provoca normalmente).'],
+  ['Alchemist Discovery',1,'',0,'ACG 32','Un descubrimiento de alquimista usando tu nivel de investigador como nivel de alquimista. Repetible.'],
+  ['Amazing Inspiration',7,'',0,'ACG 32','El dado de inspiración pasa a d8 (2d8 a nivel 20).'],
+  ['Anathema',1,'',0,'Potions and Poisons 15','Gastando inspiración, un veneno que funciona como anatema contra un tipo de criatura.'],
+  ['Applied Engineering',1,'',0,'Advanced Class Origins 15','Inspiración (asalto completo): estudiás un objeto o zona y usás Conocimiento (ingeniería) para Fuerza o Percepción.'],
+  ['Atheist Inspiration',1,'',0,'Inner Sea Intrigue 31','Inspiración gratis en salvaciones contra conjuros divinos; cuenta como Divine Defiance.'],
+  ['Castling',1,'',0,"Elemental Master's Handbook 9",'La cobertura blanda de criaturas de tu tamaño o mayores cuenta como cobertura (sin Sigilo).'],
+  ["Chronicler's Insight",1,'',0,"Adventurer's Guide 146",'Leer una Pathfinder Chronicle y gastar inspiración para un beneficio de horas ligado a Conocimiento.'],
+  ['Combat Inspiration',9,'',0,'ACG 32','Inspiración en ataque o salvación cuesta 1 uso en vez de 2.'],
+  ['Device Talent',1,'',0,'ACG 32','Usar objeto mágico sin entrenar; si estás entrenado, inspiración gratis en esa habilidad.'],
+  ['Didactic Strike',1,'',0,"Adventurer's Guide 147",'Al activar el golpe estudiado, los aliados cercanos ganan daño extra en su primer golpe al objetivo.'],
+  ['Effortless Aid',1,'',0,'ACG 32','Ayudar a otro como acción de movimiento; con inspiración, acción rápida.'],
+  ['Eidetic Recollection',11,'',0,'ACG 32','Siempre podés elegir 10 en Conocimiento; con inspiración, elegir 20 aun en peligro.'],
+  ['Eldritch Conduit',1,'',0,'Magic Tactics Toolbox 7','Asalto completo: usar dos pociones, varitas o pergaminos y obtener un efecto con el nivel de lanzador del otro.'],
+  ['Empathy',5,'',0,'ACG 32','Tirás dos d20 en Averiguar intenciones y te quedás el mayor; 1/día con inspiración, detectar pensamientos superficiales.'],
+  ['Expanded Inspiration',1,'',0,'ACG 32','Inspiración gratis en Diplomacia, Sanar, Percepción, Profesión y Averiguar intenciones (si estás entrenado).'],
+  ['Extra Earthcraft',1,'Earthcraft',0,"Elemental Master's Handbook 9",'2 puntos de earthcraft adicionales por día.'],
+  ['False Spellcaster',1,'',0,'Inner Sea Intrigue 31','Aplicar extractos como aceites para fingir que lanzás conjuros (Engañar contra Conocimiento de conjuros).'],
+  ['Favored Beat',1,'',0,'Inner Sea Intrigue 31','Renombre (talento social de vigilante) en una comunidad; ciertos talentos sociales como talentos de investigador.'],
+  ['Fortified Position',1,'',0,"Elemental Master's Handbook 9",'Cuando la cobertura te da bonificador a Reflejos, ganás el mismo a Fortaleza.'],
+  ['Greater Anathema',1,'Anathema',0,'Potions and Poisons 15','Anatema más fuerte (reducción 10, afecta RD y regeneración); puede apuntar a una criatura concreta con +2 a la CD.'],
+  ['Greater Combat Inspiration',19,'Combat Inspiration',0,'ACG 32','Con un tipo de arma elegido, combat inspiration no gasta usos mientras tengas al menos 1.'],
+  ['Hidden Agendas',11,'',0,'ACG 32','Dos dados de inspiración en Engañar (mensajes secretos) o Lingüística (falsificar); inspiración gratis en salvaciones contra adivinación.'],
+  ['Inspirational Expertise',7,'',0,'ACG 32','Tras identificar un monstruo con Conocimiento, inspiración (rápida): aliados +4 de perspicacia a atacarlo 1 asalto.'],
+  ['Inspired Alertness',1,'',0,'ACG 32','Gastá inspiración para no quedar desprevenido (sin acción, estando consciente).'],
+  ['Inspired Intelligence',1,'',0,'ACG 32','Inspiración gratis en Conocimiento, Lingüística y Conocimiento de conjuros, incluso sin entrenar.'],
+  ['Inspired Intimidator',1,'Entrenado en Intimidar',0,'ACG 32','Tras desmoralizar, cada inspiración gastada suma 5 a la duración.'],
+  ['Item Lore',7,'',0,'ACG 32','Conocimiento de conjuros para identificar propiedades y palabras de mando sin detectar magia.'],
+  ['Just a Face in the Crowd',1,'',0,'Magic Tactics Toolbox 7','+½ nivel a Disfrazarse y Percepción con 10+ criaturas de tu tamaño a 30 pies.'],
+  ['Lingering Venom',5,'',0,'Potions and Poisons 15','Tus venenos necesitan una salvación exitosa más para curarse.'],
+  ['Numerical Alchemy',1,'',0,"Disciple's Doctrine 17",'Gastando inspiración, mezclás un extracto en 1 asalto en vez de 1 minuto.'],
+  ['Numerical Alchemy, Greater',11,'Numerical Alchemy',0,"Disciple's Doctrine 17",'Gastando inspiración, mezclás un extracto como acción estándar.'],
+  ['Occult Dungeoneer',1,'',0,'Magic Tactics Toolbox 7','Usar ciertos objetos de desencadenamiento o finalización como detectar puertas secretas, trampas, apertura, etc.'],
+  ['One of Those Faces',1,'Ciertos rasgos de trasfondo',0,"Spymaster's Handbook 21",'Disfrazarse (SLA) diario en bloques de 10 minutos, hasta 10 min por nivel.'],
+  ['Perceptive Tracking',1,'Entrenado en Percepción',0,'ACG 32','Usar Percepción en vez de Supervivencia para rastrear.'],
+  ['Quick Study',1,'',0,'ACG 32','Studied combat como acción rápida en vez de movimiento.'],
+  ['Rogue Talent',1,'Los del talento elegido',0,'ACG 32','Un talento de pícaro de la lista en lugar de un talento de investigador. Repetible.'],
+  ['Scrying Familiarity',1,'',0,"Spymaster's Handbook 23",'Tirás dos veces contra escudriñamiento y sus sensores; Sigilo puede evitar sensores.'],
+  ['Spell Storing',1,'1 rango en Usar objeto mágico',0,'Magic Tactics Toolbox 7','Guardás un conjuro inofensivo de nivel 2 o menos lanzado sobre vos y lo activás después (acción estándar).'],
+  ['Studied Defense',9,'',0,'ACG 32','El bonificador de studied combat va a la CA contra el objetivo en vez de al ataque; el daño no cambia.'],
+  ['Sustained Inspirational Expertise',11,'Inspirational Expertise',0,'Inner Sea Intrigue 31','Inspiración (rápida) para extender el bonificador de expertise 1 asalto; baja 1 por uso.'],
+  ['Tenacious Inspiration',13,'',0,'ACG 32','Tirás un dado de inspiración extra y te quedás el mayor.'],
+  ['The Whole Time',1,'',0,'Magic Tactics Toolbox 7','Usar ciertos objetos de invisibilidad como invisibilidad mayor, etc.; ocultar el origen de tu ataque con Engañar o Disfrazarse.'],
+  ['Unbalancing Trick',1,'',0,"Elemental Master's Handbook 9",'Derribo mejorado gratis; a nivel 6 cumplís los requisitos de Derribo mayor.'],
+  ['Unconventional Inspiration',1,'',0,'ACG 32','Elegís una habilidad: inspiración gratis en ella.'],
+  ['Underworld Inspiration',1,'',0,'ACG 32','Inspiración gratis en Engañar, Inutilizar mecanismo, Disfrazarse, Intimidar y Juego de manos (si estás entrenado).'],
+  ['Extra Grit (dote, Steel Hound)',1,'',0,'Ultimate Combat 100','+2 grit al empezar el día y +2 al máximo de grit. Steel Hound puede tomarla en lugar de un talento.'],
+  ['Rapid Reload (dote, Steel Hound)',1,'Competencia con armas de fuego',0,'Ultimate Combat 115','Recargar un arma de fuego elegida: acción de movimiento (una mano) o estándar (dos manos). Sigue provocando.'],
+];
+const REPEATABLE=new Set(['Alchemist Discovery','Rogue Talent']);
+const talentSlots=()=>state.level>=3?Math.floor((state.level-1)/2):0;
+const extraGrit=()=>state.talents.filter(t=>t.name.startsWith('Extra Grit')).length;
+// Gunslinger 1st-level deeds (Ultimate Combat 10) available through Amateur Gunslinger
+const DEEDS={
+  deadeye:['Deadeye (Ex)','1 grit por incremento de alcance más allá del primero','Más allá del primer incremento, el ataque a distancia va contra CA de toque (el −2 por incremento sigue).'],
+  dodge:["Gunslinger's Dodge (Ex)",'1 grit, acción inmediata','Ante un ataque a distancia: te movés 5 pies y +2 a la CA (provoca), o caés tumbado y +4 a la CA. Solo con armadura ligera o media y carga ligera.'],
+  quickclear:['Quick Clear (Ex)','Necesita 1 grit; gastándolo es acción de movimiento','Quita la condición de roto de un arma de fuego empuñada si vino de un fallo (misfire). Acción estándar.'],
+};
+function gritMax(){return Math.max(1,mod(state.wis))+2*extraGrit()}
 function trapfindingBonus(){return Math.max(1,Math.floor(state.level/2))}
 function studiedBonus(){return state.level>=4?Math.floor(state.level/2):0}
 function studiedStrikeDice(){return state.level>=4?1+Math.floor((state.level-4)/2):0}
@@ -144,8 +276,9 @@ function modal(html){el('modal-root').innerHTML=`<div class="backdrop" id="backd
 function render(){
   el('hero-subtitle').textContent=`${state.name} · Investigator (Steel Hound) · Nivel ${state.level} · Int ${state.int} (${mod(state.int)>=0?'+':''}${mod(state.int)}) · Sab ${state.wis}`;
   el('s-level').textContent=state.level;
+  el('s-hp').textContent=`PG ${state.sheet.hpCurrent??'—'} / ${state.sheet.hpMax??'—'}`;
   el('s-known').textContent=state.formulae.length;
-  el('s-known-max').textContent=`de ${knownAllowed()} permitidas`;
+  el('s-known-max').textContent=`sin límite · ${freeFormulae()} gratis por nivel`;
   let left=0;for(let l=1;l<=6;l++)left+=remaining(l);
   el('s-extracts-left').textContent=left;
   el('s-grit').textContent=gritMax()-state.gritSpent;
@@ -157,9 +290,13 @@ function render(){
   const groups=Object.values(state.prepared.reduce((g,p)=>{const k=p.level+'|'+p.name;(g[k]||=({...p,count:0})).count++;return g},{})).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
   el('prepared-list').innerHTML=groups.length?groups.map(p=>`<article class="entry"><div><h3>${esc(p.name)} <span class="level-badge">N${p.level}</span> <b style="color:var(--gold)">×${p.count}</b></h3><small>DC ${extractDC(p.level)}</small></div><div class="row"><button class="btn sm primary" data-drink="${esc(p.uid)}">Usar 1</button><button class="btn sm" data-more="${esc(p.uid)}" title="Preparar otro igual" ${openSlots(p.level)?'':'disabled'}>＋</button><button class="btn sm ghost" data-unprep="${esc(p.uid)}" title="Me equivoqué: liberar un espacio">−</button></div></article>`).join(''):'<div class="empty">Nada preparado. Tocá «Preparar extracto» para elegir de tus fórmulas.</div>';
 
-  const rem=el('known-reminder');const missing=knownAllowed()-state.formulae.length;
+  el('feature-list').innerHTML=FEATURES.filter(([l])=>l<=state.level).map(([l,name,text])=>`<article class="entry"><div><h3>${esc(name)} <span class="level-badge">N${l}</span></h3><small>${esc(text())}</small></div></article>`).join('');
+  const next=FEATURES.find(([l])=>l>state.level);
+  el('feature-next').textContent=next?`Próxima: ${next[1]} a nivel ${next[0]}. Las mejoras por nivel (inspiración, studied strike, resistencia a venenos, sentido de trampas) se actualizan solas.`:'';
+
+  const rem=el('known-reminder');const missing=freeFormulae()-state.formulae.length;
   rem.classList.toggle('hidden',missing<=0);
-  if(missing>0)rem.innerHTML=`📜 Te faltan <b>${missing}</b> fórmula(s) por elegir para tu nivel actual.`;
+  if(missing>0)rem.innerHTML=`📜 Todavía podés elegir <b>${missing}</b> fórmula(s) gratis por tu nivel. Además podés copiar todas las que quieras de libros de alquimista o investigador, o del libro de un mago, si el conjuro está en la lista del alquimista (mismo costo que un mago).`;
 
   const q=filter.trim().toLowerCase();
   const items=state.formulae.filter(f=>!q||[f.name,f.school,f.description].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
@@ -169,6 +306,12 @@ function render(){
   el('insp-max').textContent=inspirationMax();
   el('grit-left-2').textContent=gritMax()-state.gritSpent;
   el('grit-max-2').textContent=gritMax();
+  el('grit-max-label').textContent=extraGrit()?`Máximo (mod. Sab + ${2*extraGrit()} Extra Grit)`:'Máximo (mod. Sab, mín. 1)';
+  el('talent-count').textContent=state.level<3?'Los talentos empiezan en nivel 3.':`${state.talents.length} de ${talentSlots()} elegidos (uno cada 2 niveles desde el 3).`;
+  el('talent-list').innerHTML=state.talents.map((t,i)=>{const d=TALENTS.find(x=>x[0]===t.name);return `<article class="entry"><div><h3>${esc(t.name)}${d?.[3]?' <span class="level-badge">*</span>':''}</h3><small>${esc(d?.[5]??'')}${d?' · '+esc(d[4]):''}</small></div><button class="btn sm bad" data-talent-remove="${i}">Quitar</button></article>`}).join('')||'<div class="empty">Sin talentos elegidos.</div>';
+  el('deed1').innerHTML=Object.entries(DEEDS).map(([k,[n]])=>`<option value="${k}" ${state.deed1===k?'selected':''}>${esc(n)}</option>`).join('');
+  const deeds=[DEEDS[state.deed1],...(state.level>=4?[['Blind Shot (Su) · Shot in the Dark','1 grit','Ignora la probabilidad de fallo por ocultación con armas de fuego hasta el final del turno (no te deja ver al objetivo).']]:[])];
+  el('deed-list').innerHTML=deeds.map(([n,cost,text])=>`<article class="entry"><div><h3>${esc(n)}</h3><small><b>${esc(cost)}</b> · ${esc(text)}</small></div><button class="btn sm primary" data-deed-use>Usar (−1 grit)</button></article>`).join('')+(state.level>=11?'<div class="info-panel">Talented Shot: podés tomar un deed de pistolero en lugar de un talento (anotalo en Notas de deeds).</div>':'');
   el('deeds').value=state.deeds;
   el('studied-target').value=state.studiedTarget;
   el('studied-bonus-info').innerHTML=state.level<4
@@ -177,7 +320,7 @@ function render(){
 }
 
 el('slot-grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.spend&&openSlots(+b.dataset.spend)>0)setSpent(+b.dataset.spend,1);if(b.dataset.restore)setSpent(+b.dataset.restore,-1)});
-el('rest').addEventListener('click',()=>{if(!confirm('¿Descanso diario? Recupera los espacios de extractos (los preparados sin usar se pierden) e inspiración; el grit vuelve a 1 (o se mantiene si ya tenías más).'))return;state.spent={1:0,2:0,3:0,4:0,5:0,6:0};state.prepared=[];state.inspirationSpent=0;state.gritSpent=Math.max(0,gritMax()-1);state.lastRest=new Date().toISOString();save();render();toast('Descanso completado')});
+el('rest').addEventListener('click',()=>{if(!confirm('¿Descanso diario? Recupera los espacios de extractos (los preparados sin usar se pierden) e inspiración; el grit vuelve al valor de inicio del día (1, +2 por Extra Grit).'))return;state.spent={1:0,2:0,3:0,4:0,5:0,6:0};state.prepared=[];state.inspirationSpent=0;state.gritSpent=Math.max(0,gritMax()-(1+2*extraGrit()));state.lastRest=new Date().toISOString();save();render();toast('Descanso completado')});
 el('prepared-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const uid=b.dataset.drink||b.dataset.unprep||b.dataset.more;const p=state.prepared.find(x=>x.uid===uid);if(!p)return;if(b.dataset.more){prepare(p,1);return}state.prepared=state.prepared.filter(x=>x.uid!==uid);if(b.dataset.drink){state.spent[p.level]=(state.spent[p.level]||0)+1;toast(`Usaste ${p.name}`)}save();render()});
 function prepare(f,qty){const n=Math.min(qty,openSlots(f.level));if(n<1){toast('Sin espacio libre de ese nivel');return false}for(let i=0;i<n;i++)state.prepared.push({uid:f.id+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:f.name,level:f.level});save();render();toast(n<qty?`Solo había espacio para ${n}: ${f.name} ×${n}`:`${f.name} ×${n} preparado`);return true}
 el('prepare').onclick=()=>{
@@ -192,18 +335,68 @@ el('insp-spend-1').onclick=()=>{if(inspirationMax()-state.inspirationSpent<1){to
 el('insp-spend-2').onclick=()=>{if(inspirationMax()-state.inspirationSpent<2){toast('Sin inspiración suficiente');return}state.inspirationSpent+=2;save();render();toast('Gastaste 2 inspiración (+1d6 a ataque/salvación)')};
 el('insp-restore').onclick=()=>{state.inspirationSpent=0;save();render()};
 el('grit-spend').onclick=()=>{if(gritMax()-state.gritSpent<1){toast('Sin grit');return}state.gritSpent++;save();render()};
+el('deed1').onchange=e=>{state.deed1=e.target.value;save();render()};
+el('deed-list').addEventListener('click',e=>{if(!e.target.closest('[data-deed-use]'))return;if(gritMax()-state.gritSpent<1){toast('Sin grit');return}state.gritSpent++;save();render();toast('Gastaste 1 grit')});
+el('talent-list').addEventListener('click',e=>{const b=e.target.closest('[data-talent-remove]');if(!b)return;state.talents.splice(+b.dataset.talentRemove,1);state.gritSpent=Math.min(state.gritSpent,gritMax());save();render()});
+el('add-talent').onclick=()=>{
+  const owned=new Set(state.talents.map(t=>t.name));
+  const why=([n,l,pre])=>owned.has(n)&&!REPEATABLE.has(n)?'Ya lo tenés':l>state.level?`Nivel ${l}`:pre&&TALENTS.some(t=>t[0]===pre)&&!owned.has(pre)?`Requiere ${pre}`:'';
+  const draw=q=>el('talent-options').innerHTML=TALENTS.filter(t=>!q||(t[0]+' '+t[5]).toLowerCase().includes(q)).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(t=>{const w=why(t);return `<div class="entry" style="margin-bottom:8px"><div><h3 style="font-size:14px">${esc(t[0])}${t[3]?' <span class="level-badge">*</span>':''} <span class="level-badge">N${t[1]}</span></h3><small>${esc(t[5])}${t[2]?' · Requisito: '+esc(t[2]):''} · ${esc(t[4])}</small></div><button class="btn sm primary" data-pick-talent="${esc(t[0])}" ${w?'disabled title="'+esc(w)+'"':''}>${w?esc(w):'＋ Elegir'}</button></div>`}).join('');
+  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">INVESTIGATOR</div><h2>Elegir talento</h2><p class="muted">${state.talents.length} de ${talentSlots()} elegidos. * = talento de studied combat (solo uno se aplica por ataque). Los requisitos que no son talentos los tenés que revisar vos.</p><input id="talent-q" class="search" type="search" placeholder="Filtrar…" style="width:100%;margin-bottom:10px"/><div id="talent-options"></div><p><a href="https://aonprd.com/InvestigatorTalents.aspx" target="_blank" rel="noopener noreferrer">Lista completa en Archives of Nethys ↗</a></p>`);
+  draw('');
+  el('talent-q').oninput=e=>draw(e.target.value.trim().toLowerCase());
+  el('talent-options').addEventListener('click',e=>{const b=e.target.closest('[data-pick-talent]');if(!b)return;state.talents.push({name:b.dataset.pickTalent});save();el('modal-root').innerHTML='';render();toast(state.talents.length>talentSlots()?'Talento agregado (ojo: superás los de tu nivel)':'Talento agregado')});
+};
 el('grit-gain').onclick=()=>{state.gritSpent=Math.max(0,state.gritSpent-1);save();render()};
 el('deeds').addEventListener('change',e=>{state.deeds=e.target.value;save()});
 el('studied-target').addEventListener('change',e=>{state.studiedTarget=e.target.value;save()});
 
+const EXTRA=[['strength','Fuerza',1,99],['dexterity','Destreza',1,99],['constitution','Constitución',1,99],['cha','Carisma',1,99],['hpCurrent','PG actuales',-9999,9999],['hpMax','PG máximos',0,9999]];
+const combatView=CombatView.create({modal,esc});
+const partyView=PartyView.create({modal,esc,combatResult:combatView.result});
+// ponytail: Investigator/Steel Hound rules are patched here at runtime so the shared bard files (src/) stay untouched
+const baseSheet=CombatRules.sheet;
+CombatRules.sheet=c=>{
+  if(c?.id!=='steel-hound')return baseSheet(c);
+  const L=c.level,o=c.combat??{},pick=(k,v)=>o[k]??v;
+  return baseSheet({...c,combat:{...o,bab:pick('bab',Math.floor(L*3/4)),fortitude:pick('fortitude',Math.floor(L/3)),reflex:pick('reflex',2+Math.floor(L/2)),will:pick('will',2+Math.floor(L/2))}});
+};
+// Only 'foundry-structured' API bonuses are trusted (see docs/api-bonificadores-dudosos.md)
+const BONUS_TARGETS={ac:'ac',allSavingThrows:'saves',fort:'fortitude',ref:'reflex',will:'will',init:'initiative',cmb:'cmb',cmd:'cmd',attack:'attack',damage:'damage',str:'ability:strength',dex:'ability:dexterity',con:'ability:constitution',int:'ability:intelligence',wis:'ability:wisdom',cha:'ability:cha'};
+const BONUS_TYPES={enh:'enhancement',resist:'resistance'};
+function itemEffect(record,item){
+  const modifiers=(Array.isArray(record.bonuses)?record.bonuses:[]).flatMap(b=>{
+    if(b.source!=='foundry-structured'||!/^[+-]?\d+$/.test(String(b.formula??'').trim()))return [];
+    const value=Number(b.formula);
+    if(b.target==='nac')return [{target:'ac',type:b.type==='enh'?'naturalEnhancement':'naturalArmor',value}];
+    const target=BONUS_TARGETS[b.target],type=BONUS_TYPES[b.type]??b.type;
+    return target&&CombatRules.types[type]?[{target,type,value}]:[];
+  });
+  return modifiers.length?{name:item.name,sourceKind:'item',source:item.name,equipmentId:item.id,active:true,modifiers,notes:'Creado automáticamente desde la API; solo cuenta mientras el objeto está equipado.',url:item.url}:null;
+}
+const baseItemRecord=PathfinderApi.itemRecord;let pendingEffect=null;
+PathfinderApi.itemRecord=record=>{
+  const item=baseItemRecord(record);
+  if(String(record.base_stats?.proficiency??'').toLowerCase()==='firearm')item.mode='ranged'; // API marks pistols "One-Handed"
+  pendingEffect=itemEffect(record,item);
+  return item;
+};
+const sheetChanged=msg=>{
+  if(pendingEffect){const e=pendingEffect;pendingEffect=null;if((state.sheet.inventory??[]).some(i=>i.id===e.equipmentId)){state.sheet.effects=[...(state.sheet.effects??[]),e];msg='Objeto agregado con sus bonificadores; equipalo para que cuenten.'}}
+  save();render();if(msg)toast(msg);
+};
+el('edit-sheet').onclick=()=>partyView.entries(sheet(),sheetChanged);
+[['show-combat','overview'],['show-weapons','weapons'],['show-inventory','inventory'],['show-effects','effects']].forEach(([id,view])=>el(id).onclick=()=>combatView[view](sheet(),sheetChanged));
 el('edit-profile').onclick=()=>{
   modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">PERSONAJE</div><h2>Editar</h2><form id="profile-form">
     <div class="field"><label>Nombre</label><input id="p-name" value="${esc(state.name)}"/></div>
     <div class="two"><div class="field"><label>Nivel</label><select id="p-level">${Array.from({length:20},(_,i)=>i+1).map(l=>`<option value="${l}" ${l===state.level?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="field"><label>Inteligencia</label><input id="p-int" type="number" min="3" max="40" value="${state.int}"/></div></div>
     <div class="field"><label>Sabiduría (para grit)</label><input id="p-wis" type="number" min="3" max="40" value="${state.wis}"/></div>
+    <div class="two">${EXTRA.map(([k,label,min,max])=>`<div class="field"><label>${label}</label><input id="p-${k}" type="number" min="${min}" max="${max}" value="${state.sheet[k]??''}"/></div>`).join('')}</div>
+    <div class="field"><label>Tamaño</label><input id="p-size" maxlength="20" placeholder="Mediano" value="${esc(state.sheet.size??'')}"/></div>
     <button class="btn primary" type="submit">Guardar</button></form>`);
-  el('profile-form').onsubmit=e=>{e.preventDefault();state.name=el('p-name').value.trim()||'Mi investigator';state.level=Number(el('p-level').value);state.int=Number(el('p-int').value);state.wis=Number(el('p-wis').value);save();el('modal-root').innerHTML='';render()};
+  el('profile-form').onsubmit=e=>{e.preventDefault();state.name=el('p-name').value.trim()||'Mi investigator';state.level=Number(el('p-level').value);state.int=Number(el('p-int').value);state.wis=Number(el('p-wis').value);for(const [k] of EXTRA){const v=el('p-'+k).value;state.sheet[k]=v===''?null:Number(v)}state.sheet.size=el('p-size').value.trim();save();el('modal-root').innerHTML='';render()};
 };
 
 el('add-manual').onclick=()=>{
