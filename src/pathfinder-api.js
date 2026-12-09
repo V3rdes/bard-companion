@@ -49,11 +49,6 @@ const PathfinderApi = (() => {
     return request('/feats', { q: query, page, limit: 30 });
   }
 
-  // Talentos de clase: { class, kind, max_level, q }, ej. { class: 'gunslinger', kind: 'deed' }.
-  async function searchTalents(params = {}, page = 1) {
-    return request('/talents', { ...params, page, limit: 100 });
-  }
-
   function stripMarkup(value) {
     return String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   }
@@ -159,5 +154,5 @@ const PathfinderApi = (() => {
     };
   }
 
-  return { classKey, searchSpells, searchItems, searchFeats, searchTalents, spellRecord, itemRecord, featRecord };
+  return { classKey, searchSpells, searchItems, searchFeats, spellRecord, itemRecord, featRecord };
 })();

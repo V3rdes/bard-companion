@@ -35,25 +35,25 @@
     <div class="crest" aria-hidden="true">🔧</div>
   </header>
 
+  <nav class="row character-tools" aria-label="Ficha del personaje" style="margin-bottom:16px">
+    <button class="btn sm ghost" id="edit-profile">Editar perfil</button>
+    <button class="btn sm ghost" id="edit-sheet">Habilidades, dotes y rasgos</button>
+    <button class="btn sm" id="show-combat">Combate</button>
+    <button class="btn sm" id="show-weapons">Armas</button>
+    <button class="btn sm" id="show-inventory">Equipo</button>
+    <button class="btn sm" id="show-effects">Efectos</button>
+    <button class="btn sm" id="update-level">Actualizar nivel</button>
+  </nav>
   <section class="dash" aria-label="Resumen">
-    <div class="card"><div class="smalllabel">Nivel</div><div class="hero-number" id="s-level">4</div><div class="smalllabel">Investigator</div></div>
+    <div class="card"><div class="smalllabel">Nivel</div><div class="hero-number" id="s-level">4</div><div class="smalllabel" id="s-class">Investigator</div></div>
     <div class="card"><div class="smalllabel">Fórmulas conocidas</div><div class="hero-number" id="s-known">0</div><div class="smalllabel" id="s-known-max">sin límite</div></div>
     <div class="card"><div class="smalllabel">Extractos hoy</div><div class="hero-number" id="s-extracts-left">0</div><div class="smalllabel">sin contar trucos</div></div>
+    <div class="card"><div class="smalllabel">Inteligencia</div><div class="hero-number" id="s-int">0</div><div class="smalllabel" id="s-int-mod"></div></div>
     <div class="card"><div class="smalllabel">Grit</div><div class="hero-number" id="s-grit">0</div><div class="smalllabel" id="s-grit-max">de 0 máx.</div></div>
   </section>
 
-  <div class="headrow"><h2 class="section-title">Personaje</h2><button class="btn sm ghost" id="edit-profile">⚙ Editar</button></div>
-  <div class="info-panel">
-    DC de extracto = 10 + nivel + mod. Int. Inspiración, grit y Trapfinding se recalculan solos al cambiar nivel/Int/Sab.
-  </div>
   <p id="s-hp" class="muted" style="margin:6px 0"></p>
-  <div class="row" style="margin-top:10px">
-    <button class="btn sm" id="edit-sheet">📋 Hoja (habilidades, dotes, rasgos)</button>
-    <button class="btn sm" id="show-combat">⚔ Combate</button>
-    <button class="btn sm" id="show-weapons">🔫 Armas</button>
-    <button class="btn sm" id="show-inventory">🎒 Equipo</button>
-    <button class="btn sm" id="show-effects">✨ Efectos</button>
-  </div>
+  <div class="info-panel">CD de extracto = 10 + nivel + mod. Int (con efectos, p. ej. una diadema). Inspiración, grit y Trapfinding se recalculan solos al cambiar nivel/Int/Sab.</div>
 
   <details style="margin-top:28px">
     <summary class="section-title" style="cursor:pointer">Aptitudes de clase</summary>
@@ -64,7 +64,7 @@
 
   <div class="headrow"><h2 class="section-title">Extractos por día</h2><button class="btn sm" id="rest">↻ Descanso diario</button></div>
   <section id="slot-grid" class="slot-grid" aria-label="Extractos restantes por nivel"></section>
-  <div id="known-reminder" class="info-panel hidden"></div>
+  <p class="smalllabel" id="last-rest"></p>
 
   <div class="headrow" style="margin-top:28px"><h2 class="section-title">Extractos preparados</h2><button class="btn sm primary" id="prepare">⚗ Preparar extracto</button></div>
   <p class="muted" style="font-size:12px;margin-top:0">Dorado = preparado, verde = espacio libre para mezclar en el momento (1 minuto). Un extracto dura 1 día y después pierde su efecto: los que no uses <b>no pasan al día siguiente</b> y el descanso los borra.</p>
@@ -74,7 +74,8 @@
     <button class="btn sm" id="search-api">🔎 Buscar en API Pathfinder 1e</button>
     <button class="btn primary sm" id="add-manual">＋ Agregar manual</button>
   </div></div>
-  <div class="toolbar"><input id="search" class="search" type="search" placeholder="Filtrar fórmulas conocidas…" /></div>
+  <div id="known-reminder" class="info-panel hidden"></div>
+  <div class="toolbar"><input id="search" class="search" type="search" placeholder="Buscar fórmula, efecto o escuela…" /><nav class="filters" id="filters" aria-label="Filtrar por nivel"></nav></div>
   <section class="entries" id="formula-list"></section>
 
   <div class="headrow" style="margin-top:28px"><h2 class="section-title">Inspiración</h2></div>
@@ -95,7 +96,7 @@
     <summary class="section-title" style="cursor:pointer">Talentos de investigador</summary>
   <div class="row" style="margin:11px 0 9px"><button class="btn sm primary" id="add-talent">＋ Elegir talento</button></div>
   <p class="muted" id="talent-count" style="margin:0 0 9px"></p>
-  <p class="muted" style="font-size:12px;margin:0 0 9px">📌 Talentos: lista fija, porque la API no los tiene (fuente: aonprd.com/InvestigatorTalents.aspx). Extra Grit y Rapid Reload sí vienen de la API de dotes.</p>
+  <p class="muted" style="font-size:12px;margin:0 0 9px" id="talent-origin">Cargando talentos de la API…</p>
   <section class="entries" id="talent-list"></section>
   </details>
 
@@ -132,6 +133,9 @@
   </details>
 
   <footer class="footer">
+    <div class="row" style="margin-bottom:10px"><button class="btn sm ghost" id="export-data">Exportar respaldo</button>
+    <button class="btn sm ghost" id="import-data">Restaurar respaldo</button>
+    <input id="import-file" type="file" accept="application/json,.json" class="hidden" aria-label="Importar respaldo JSON" /></div>
     <p><b>Rama experimental, nunca se pushea.</b> Ficha de prueba para un Investigator / Steel Hound, hecha reusando el motor de Bard Companion. Datos solo en este navegador (localStorage). Mecánicas verificadas contra Archives of Nethys (Advanced Class Guide / Ultimate Combat); Pathfinder es marca de Paizo Inc., herramienta no oficial.</p>
     <p>La búsqueda de fórmulas pega directo a <a href="https://api-pathfinder1e.vercel.app" target="_blank" rel="noopener noreferrer">api-pathfinder1e.vercel.app</a> (API propia, pública, filtra por <code>class=investigator</code>).</p>
   </footer>
@@ -144,6 +148,8 @@
 <script src="./src/pathfinder-api.js"></script>
 <script src="./src/combat-view.js"></script>
 <script src="./src/party-view.js"></script>
+<script src="./src/level-up.js"></script>
+<script src="./src/level-view.js"></script>
 <script>
 'use strict';
 const STORAGE_KEY = 'steel-hound:save:v1';
@@ -152,8 +158,15 @@ const API_BASE = 'https://api-pathfinder1e.vercel.app';
 // no-cache makes it check with the server every time (shared bard files stay untouched).
 const baseFetch=window.fetch.bind(window);
 window.fetch=(input,init={})=>String(input?.url??input).startsWith(API_BASE)?baseFetch(input,{...init,cache:'no-cache'}):baseFetch(input,init);
+async function apiGet(path,params={}){
+  const url=new URL(API_BASE+path);Object.entries(params).forEach(([k,v])=>v!=null&&v!==''&&url.searchParams.set(k,v));
+  const res=await fetch(url);const body=await res.json().catch(()=>null);
+  if(!res.ok||!body)throw new Error(body?.error||`La API respondió ${res.status}`);return body;
+}
 const BASE_SLOTS={1:[1,0,0,0,0,0],2:[2,0,0,0,0,0],3:[3,0,0,0,0,0],4:[3,1,0,0,0,0],5:[4,2,0,0,0,0],6:[4,3,0,0,0,0],7:[4,3,1,0,0,0],8:[4,4,2,0,0,0],9:[5,4,3,0,0,0],10:[5,4,3,1,0,0],11:[5,4,4,2,0,0],12:[5,5,4,3,0,0],13:[5,5,4,3,1,0],14:[5,5,4,4,2,0],15:[5,5,5,4,3,0],16:[5,5,5,4,3,1],17:[5,5,5,4,4,2],18:[5,5,5,5,4,3],19:[5,5,5,5,5,4],20:[5,5,5,5,5,5]};
 const mod = score => Math.floor((score-10)/2);
+function intScore(){return CombatRules.sheet(sheet()).scores.intelligence.total??state.int}
+const intMod=()=>mod(intScore());
 const el = id => document.getElementById(id);
 const esc = s => String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
@@ -189,9 +202,9 @@ const featApiName=name=>name.replace(/ \(dote.*$/,'');
 if(!state.sheet||typeof state.sheet!=='object')state.sheet={};
 // ponytail: same character shape as the bard app, so its Combat/Equipment/Effects/Sheet views work unchanged
 function sheet(){return Object.assign(state.sheet,{id:'steel-hound',name:state.name,className:'Investigator',archetypes:'Steel Hound',level:state.level,intelligence:state.int,wisdom:state.wis,spellMode:'manual',castingAbility:'intelligence'})}
-let filter='';
+let filter='',levelFilter='all';
 
-function totalExtracts(l){const base=BASE_SLOTS[state.level]?.[l-1]||0;if(!base)return 0;const m=mod(state.int);return base+((m>=l)?(1+Math.floor((m-l)/4)):0)}
+function totalExtracts(l){const base=BASE_SLOTS[state.level]?.[l-1]||0;if(!base)return 0;const m=intMod();return base+((m>=l)?(1+Math.floor((m-l)/4)):0)}
 function remaining(l){return Math.max(0,totalExtracts(l)-(state.spent[l]||0))}
 function preparedAt(l){return state.prepared.filter(p=>p.level===l).length}
 function openSlots(l){return Math.max(0,remaining(l)-preparedAt(l))}
@@ -212,11 +225,11 @@ const FEATURES=[
   [11,'Talented Shot',()=>`Puede tomar un deed de pistolero de nivel ${state.level-4} o menos en lugar de un talento.`],
   [20,'Inspiración verdadera (True inspiration)',()=>'Inspiración gratis en todas las pruebas de habilidad y característica; el dado pasa a 2d6 (2d8 con Amazing Inspiration).'],
 ];
-function extractDC(level){return 10+level+mod(state.int)}
+function extractDC(level){return 10+level+intMod()}
 // Formulae gained for free by level (2 + Int mod at 1st, +1 per level). There is no cap: more can be copied from
 // alchemist/investigator formula books or a wizard's spellbook (ACG, Alchemy).
-function freeFormulae(){return Math.max(2,2+Math.max(0,mod(state.int)))+(state.level-1)}
-function inspirationMax(){return Math.max(1,Math.floor(state.level/2)+mod(state.int))}
+function freeFormulae(){return Math.max(2,2+Math.max(0,intMod()))+(state.level-1)}
+function inspirationMax(){return Math.max(1,Math.floor(state.level/2)+intMod())}
 // Investigator talents (aonprd.com/InvestigatorTalents.aspx) + Steel Hound feat options. [name, min level, prereq, studied*, source, effect]
 const TALENTS=[
   ['Blinding Strike',17,'',1,'ACG 32','Golpe estudiado: ciego permanente si falla Fortaleza; si la supera, deslumbrado 1d4 asaltos.'],
@@ -286,6 +299,20 @@ const TALENTS=[
   ['Rapid Reload (dote, Steel Hound)',1,'Competencia con armas de fuego',0,'Ultimate Combat 115','Recargar un arma de fuego elegida: acción de movimiento (una mano) o estándar (dos manos). Sigue provocando.'],
 ];
 const REPEATABLE=new Set(['Alchemist Discovery','Rogue Talent']);
+let apiTalents=null; // investigator talents from /api/talents; null = loading or offline (TALENTS is the fallback)
+async function loadApiTalents(){
+  try{const {data}=await apiGet('/api/talents',{class:'investigator',kind:'talent',limit:100});apiTalents=data;el('talent-origin').textContent='📌 Talentos desde la API (texto en inglés, con resumen en español). Extra Grit y Rapid Reload vienen de la API de dotes.'}
+  catch(_){apiTalents=null;el('talent-origin').textContent='⚠ No pude cargar los talentos de la API: se muestra la lista fija (fuente: aonprd.com/InvestigatorTalents.aspx).'}
+  render();
+}
+// {name, level, prereq, studied, source, url, text (API, English), es (Spanish summary)}
+function allTalents(){
+  const fixed=new Map(TALENTS.map(t=>[t[0],t]));
+  const fromApi=(apiTalents??[]).map(a=>{const t=fixed.get(a.name);return {name:a.name,level:a.min_level??1,prereq:t?.[2]??'',studied:/studied/i.test(a.group??''),source:a.source??'',url:a.source_url??'',text:strip(a.description),es:t?.[5]??''}});
+  const fallback=TALENTS.filter(t=>!apiTalents||t[0].includes('(dote')).map(t=>{const api=state.apiFeats[featApiName(t[0])];return {name:t[0],level:t[1],prereq:t[2],studied:!!t[3],source:api?.source||t[4],url:api?.url??'',text:api?.benefit??'',es:t[5]}});
+  return [...fromApi,...fallback];
+}
+const talentInfo=name=>allTalents().find(t=>t.name===name);
 // Amazing Inspiration (ACG 32): d8 instead of d6; True inspiration (lvl 20) rolls two dice
 function inspirationDie(){return (state.level>=20?'2':'1')+(hasTalent('Amazing Inspiration')?'d8':'d6')+(hasTalent('Tenacious Inspiration')?' (tirás un dado más y te quedás el mayor)':'')}
 const norm=v=>String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -320,7 +347,7 @@ if(!Array.isArray(state.talentedDeeds))state.talentedDeeds=[];
 let apiDeeds=null; // null = loading or failed; array of API rows once loaded
 async function loadApiDeeds(){
   // Deeds of Renown have no level and aren't regular picks: left out.
-  try{const {data}=await PathfinderApi.searchTalents({class:'gunslinger',kind:'deed'});apiDeeds=data.filter(d=>d.min_level!=null);el('deed-origin').textContent='📌 Deeds desde la API (texto en inglés, con resumen en español donde lo hay).'}
+  try{const {data}=await apiGet('/api/talents',{class:'gunslinger',kind:'deed',limit:100});apiDeeds=data.filter(d=>d.min_level!=null);el('deed-origin').textContent='📌 Deeds desde la API (texto en inglés, con resumen en español donde lo hay).'}
   catch(_){apiDeeds=null;el('deed-origin').textContent='⚠ No pude cargar los deeds de la API: se muestran los 3 de nivel 1 con texto fijo.'}
   render();
 }
@@ -338,7 +365,11 @@ function toast(msg){const old=el('toast');old?.remove();const n=document.createE
 function modal(html){el('modal-root').innerHTML=`<div class="backdrop" id="backdrop"><section role="dialog" aria-modal="true" class="modal">${html}</section></div>`;const close=()=>el('modal-root').innerHTML='';el('backdrop').addEventListener('click',e=>{if(e.target.id==='backdrop')close()});el('backdrop').querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close))}
 
 function render(){
-  el('hero-subtitle').textContent=`${state.name} · Investigator (Steel Hound) · Nivel ${state.level} · Int ${state.int} (${mod(state.int)>=0?'+':''}${mod(state.int)}) · Sab ${state.wis}`;
+  el('hero-subtitle').textContent=`${state.name} · Investigator (Steel Hound) · Nivel ${state.level} · Inteligencia ${intScore()}`;
+  el('s-int').textContent=intScore();el('s-int-mod').textContent=`mod. ${intMod()>=0?'+':''}${intMod()}${intScore()!==state.int?` · base ${state.int}`:''}`;
+  el('s-class').textContent=['Investigator',state.sheet.ancestry].filter(Boolean).join(' · ');
+  const rest=state.lastRest?new Date(state.lastRest):null;
+  el('last-rest').textContent=rest&&!Number.isNaN(rest.valueOf())?'Último descanso · '+rest.toLocaleString('es-AR'):'Último descanso sin registrar';
   el('s-level').textContent=state.level;
   el('s-hp').textContent=`PG ${state.sheet.hpCurrent??'—'} / ${state.sheet.hpMax??'—'}`;
   el('s-known').textContent=state.formulae.length;
@@ -360,11 +391,13 @@ function render(){
 
   const rem=el('known-reminder');const missing=freeFormulae()-state.formulae.length;
   rem.classList.toggle('hidden',missing<=0);
-  if(missing>0)rem.innerHTML=`📜 Todavía podés elegir <b>${missing}</b> fórmula(s) gratis por tu nivel. Además podés copiar todas las que quieras de libros de alquimista o investigador, o del libro de un mago, si el conjuro está en la lista del alquimista (mismo costo que un mago).`;
+  if(missing>0)rem.innerHTML=`<button class="btn sm" style="float:right" data-openadd>Agregar ahora</button>📜 Todavía podés elegir <b>${missing}</b> fórmula(s) gratis por tu nivel. Además podés copiar todas las que quieras de libros de alquimista o investigador, o del libro de un mago, si el conjuro está en la lista del alquimista (mismo costo que un mago).`;
 
   const q=filter.trim().toLowerCase();
-  const items=state.formulae.filter(f=>!q||[f.name,f.school,f.description].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
-  el('formula-list').innerHTML=items.length?items.map(f=>`<article class="entry"><div><h3>${esc(f.name)} <span class="level-badge">${f.level===0?'Truco':'N'+f.level}</span></h3><small>${esc(f.school||'Sin escuela')}${f.source?' · '+esc(f.source):''}</small><div class="spell-summary" style="margin-top:6px;font-size:13px;color:#d6dbe5">${esc((f.description||'').slice(0,160))}${(f.description||'').length>160?'…':''}</div></div><div class="row"><button class="btn sm bad" data-remove="${esc(f.id)}">Quitar</button></div></article>`).join(''):'<div class="empty">Sin fórmulas todavía. Buscá en la API o agregá una a mano.</div>';
+  const items=state.formulae.filter(f=>(levelFilter==='all'||String(f.level)===levelFilter)&&(!q||[f.name,f.school,f.description].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
+  const shown=[...new Set(state.formulae.map(f=>f.level))].sort((a,b)=>a-b);
+  el('filters').innerHTML=['all',...shown].map(l=>`<button class="filter ${levelFilter===String(l)?'active':''}" data-filter="${l}">${l==='all'?'Todas':l===0?'Trucos':'Nivel '+l}</button>`).join('');
+  el('formula-list').innerHTML=items.length?items.map(f=>`<article class="entry"><div><h3>${esc(f.name)} <span class="level-badge">${f.level===0?'Truco':'N'+f.level}</span></h3><small>${esc(f.school||'Sin escuela')}${f.source?' · '+esc(f.source):''}</small><div class="spell-summary" style="margin-top:6px;font-size:13px;color:#d6dbe5">${esc((f.description||'').slice(0,160))}${(f.description||'').length>160?'…':''}</div></div><div class="row"><button class="btn sm" data-detail="${esc(f.id)}">Detalles</button><button class="btn sm primary" data-use="${esc(f.id)}" ${canUse(f)?'':'disabled'}>Usar</button></div></article>`).join(''):'<div class="empty">No hay fórmulas en esta vista. Probá otro filtro o agregá una nueva.</div>';
 
   el('insp-left').textContent=inspirationMax()-state.inspirationSpent;
   el('insp-max').textContent=inspirationMax();
@@ -378,7 +411,8 @@ function render(){
   el('grit-max-2').textContent=gritMax();
   el('grit-max-label').textContent=extraGrit()?`Máximo (mod. Sab + ${2*extraGrit()} Extra Grit)`:'Máximo (mod. Sab, mín. 1)';
   el('talent-count').textContent=state.level<3?'Los talentos empiezan en nivel 3.':`${usedTalentSlots()} de ${talentSlots()} elegidos (uno cada 2 niveles desde el 3${state.talentedDeeds.length?`; ${state.talentedDeeds.length} usado(s) en deeds por Talented Shot`:''}).`;
-  el('talent-list').innerHTML=state.talents.map((t,i)=>{const d=TALENTS.find(x=>x[0]===t.name);const api=state.apiFeats[featApiName(t.name)];return `<article class="entry"><div><h3>${esc(t.name)}${d?.[3]?' <span class="level-badge">*</span>':''}</h3><small>${api?'API: '+esc(api.benefit)+' · '+esc(api.source):esc(d?.[5]??'')+(d?' · '+esc(d[4]):'')}</small></div><button class="btn sm bad" data-talent-remove="${i}">Quitar</button></article>`}).join('')||'<div class="empty">Sin talentos elegidos.</div>';
+  const talentText=d=>`${d.es?`<small>${esc(d.es)}</small>`:''}${d.text?`<details style="margin-top:4px"><summary class="muted" style="font-size:12px;cursor:pointer">Texto completo (API${d.source?' · '+esc(d.source):''})</summary><div style="font-size:12.5px;margin-top:4px">${esc(d.text)}</div></details>`:d.source?`<small> · ${esc(d.source)}</small>`:''}`;
+  el('talent-list').innerHTML=state.talents.map((t,i)=>{const d=talentInfo(t.name)??{name:t.name};return `<article class="entry"><div><h3>${esc(t.name)}${d.studied?' <span class="level-badge">*</span>':''}</h3>${talentText(d)}</div><button class="btn sm bad" data-talent-remove="${i}">Quitar</button></article>`}).join('')||'<div class="empty">Sin talentos elegidos.</div>';
   el('api-feats').innerHTML=state.level<2?'':['Amateur Gunslinger','Gunsmithing'].map(n=>{const a=state.apiFeats[n];return `<article class="entry"><div><h3>${esc(n)} <span class="level-badge">Packing Heat</span></h3><small>${a?'API: '+esc(a.benefit)+(a.source?' · '+esc(a.source):''):'⚠ Sin datos de la API todavía (texto fijo): '+esc(FEAT_FALLBACK[n])}</small></div>${a?.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Fuente ↗</a>`:''}</article>`}).join('');
   el('deed1').innerHTML='<option value="">— Sin elegir —</option>'+level1Deeds().map(s=>`<option value="${esc(s)}" ${state.deed===s?'selected':''}>${esc(deedInfo(s)?.name??s)}</option>`).join('');
   // Talented Shot (11th): a gunslinger deed of level (investigator level − 4) or lower, in place of a talent.
@@ -394,7 +428,7 @@ function render(){
   el('studied-target').value=state.studiedTarget;
   el('studied-bonus-info').innerHTML=state.level<4
     ? 'Studied Combat se obtiene en nivel 4. Todavía no disponible.'
-    : `<b>Studied Combat</b>: ${hasTalent('Quick Study')?'acción rápida (Quick Study)':'acción de movimiento'} para estudiar un objetivo visible. +${studiedBonus()} perspicacia ${hasTalent('Studied Defense')?'a la CA contra él (Studied Defense, en vez de al ataque)':'a ataques cuerpo a cuerpo'} y como daño de precisión contra él, dura ${hasTalent('Prolonged Study')?Math.max(2,2*mod(state.int))+' asalto(s) (Prolonged Study)':Math.max(1,mod(state.int))+' asalto(s)'} o hasta usar Studied Strike. No se puede re-estudiar al mismo objetivo en 24h sin gastar 1 inspiración.<br/><b>Studied Strike</b> (acción gratuita en un golpe exitoso cuerpo a cuerpo contra el objetivo estudiado): +${studiedStrikeDice()}d6 de daño de precisión. No se multiplica en crítico.${(()=>{const t=state.talents.map(x=>TALENTS.find(d=>d[0]===x.name)).filter(d=>d?.[3]);return t.length?'<br/><b>Talentos de golpe estudiado (*, uno por ataque)</b>: '+t.map(d=>esc(d[0])+' — '+esc(d[5])).join('<br/>'):''})()}`;
+    : `<b>Studied Combat</b>: ${hasTalent('Quick Study')?'acción rápida (Quick Study)':'acción de movimiento'} para estudiar un objetivo visible. +${studiedBonus()} perspicacia ${hasTalent('Studied Defense')?'a la CA contra él (Studied Defense, en vez de al ataque)':'a ataques cuerpo a cuerpo'} y como daño de precisión contra él, dura ${hasTalent('Prolonged Study')?Math.max(2,2*intMod())+' asalto(s) (Prolonged Study)':Math.max(1,intMod())+' asalto(s)'} o hasta usar Studied Strike. No se puede re-estudiar al mismo objetivo en 24h sin gastar 1 inspiración.<br/><b>Studied Strike</b> (acción gratuita en un golpe exitoso cuerpo a cuerpo contra el objetivo estudiado): +${studiedStrikeDice()}d6 de daño de precisión. No se multiplica en crítico.${(()=>{const t=state.talents.map(x=>talentInfo(x.name)).filter(d=>d?.studied);return t.length?'<br/><b>Talentos de golpe estudiado (*, uno por ataque)</b>: '+t.map(d=>esc(d.name)+' — '+esc(d.es||d.text)).join('<br/>'):''})()}`;
 }
 
 el('slot-grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.spend&&openSlots(+b.dataset.spend)>0)setSpent(+b.dataset.spend,1);if(b.dataset.restore)setSpent(+b.dataset.restore,-1)});
@@ -407,7 +441,34 @@ el('prepare').onclick=()=>{
   el('prep-options').addEventListener('click',e=>{const b=e.target.closest('[data-prep]');if(!b)return;const f=state.formulae.find(x=>x.id===b.dataset.prep);if(!f)return;const qty=Math.max(1,parseInt(el('prep-options').querySelector(`[data-qty="${CSS.escape(f.id)}"]`).value,10)||1);if(prepare(f,qty))el('modal-root').innerHTML=''});
 };
 el('search').addEventListener('input',e=>{filter=e.target.value;render()});
-el('formula-list').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;state.formulae=state.formulae.filter(f=>f.id!==b.dataset.remove);save();render()});
+// Using a formula: cantrips are free; otherwise drink a prepared copy if there is one, else mix it now in an open slot.
+const canUse=f=>f.level===0||state.prepared.some(p=>p.level===f.level&&p.name===f.name)||openSlots(f.level)>0;
+function useFormula(f){
+  if(f.level===0){toast('Truco: no consume extractos');return}
+  const p=state.prepared.find(x=>x.level===f.level&&x.name===f.name);
+  if(p){state.prepared=state.prepared.filter(x=>x!==p);state.spent[f.level]=(state.spent[f.level]||0)+1;save();render();toast(`Usaste ${f.name} preparado · nivel ${f.level}`);return}
+  if(openSlots(f.level)<1){toast('No quedan extractos de nivel '+f.level);return}
+  state.spent[f.level]=(state.spent[f.level]||0)+1;save();render();toast(`Mezclaste y usaste ${f.name} · nivel ${f.level} −1 extracto`);
+}
+async function formulaDetail(id){
+  const f=state.formulae.find(x=>x.id===id);if(!f)return;
+  const cell=(label,v)=>`<div class="detail-cell"><b>${label}</b>${esc(v||'Consultar reglas')}</div>`;
+  modal(`<button data-close class="btn sm close" aria-label="Cerrar">✕</button><div class="eyebrow">${f.level===0?'TRUCO':'FÓRMULA DE NIVEL '+f.level}</div><h2>${esc(f.name)}</h2><p class="muted">${esc(f.school||'Sin escuela especificada')}</p>
+    <div class="detail-grid">${cell('Lanzamiento',f.cast)}${cell('Componentes',f.components)}${cell('Alcance',f.range)}${cell('Duración',f.duration)}${cell('Salvación',f.save)}<div class="detail-cell"><b>CD de salvación</b>${f.level===0?10+intMod():extractDC(f.level)}</div></div>
+    <h3>Cómo funciona</h3><div class="rule-text">${esc(strip(f.description)||'Sin descripción.')}</div>
+    <p class="muted" style="font-size:12px">Preparados: ${state.prepared.filter(p=>p.name===f.name).length} · Libres de nivel ${f.level}: ${f.level?openSlots(f.level):'—'}</p>
+    <div class="detail-foot">${/^https?:/.test(f.source??'')?`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(f.source)}">Ver fuente ↗</a>`:''}<button class="btn bad" id="remove-formula">Quitar</button><button class="btn primary" id="use-detail" ${canUse(f)?'':'disabled'}>${f.level===0?'Usar truco':'Usar · nivel '+f.level}</button></div>`);
+  el('remove-formula').onclick=()=>{if(!confirm('¿Quitar '+f.name+' de tus fórmulas?'))return;state.formulae=state.formulae.filter(x=>x.id!==f.id);save();el('modal-root').innerHTML='';render()};
+  el('use-detail').onclick=()=>{useFormula(f);formulaDetail(f.id)};
+  // Formulas added before details were stored: fill them once from the API.
+  if(!f.cast&&f.source!=='manual'){try{const {data}=await apiGet('/api/spells',{q:f.name,class:'investigator',limit:5});const s=data.find(x=>x.name.toLowerCase()===f.name.toLowerCase());
+    if(s){Object.assign(f,spellFields(s));save();if(el('remove-formula'))formulaDetail(f.id)}}catch(_){}}
+}
+const spellFields=s=>({cast:s.casting_time??'',components:s.components??'',range:s.range??'',duration:s.duration??'',save:s.saving_throw??'',sr:s.spell_resistance??''});
+el('formula-list').addEventListener('click',e=>{const d=e.target.closest('[data-detail]'),u=e.target.closest('[data-use]');
+  if(d)formulaDetail(d.dataset.detail);if(u){const f=state.formulae.find(x=>x.id===u.dataset.use);if(f)useFormula(f)}});
+el('filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;levelFilter=b.dataset.filter;render()});
+el('known-reminder').addEventListener('click',e=>{if(e.target.closest('[data-openadd]'))el('search-api').click()});
 
 el('insp-spend-1').onclick=()=>{if(inspirationMax()-state.inspirationSpent<1){toast('Sin inspiración');return}state.inspirationSpent++;save();render();toast(`Gastaste 1 inspiración (+${inspirationDie()})`)};
 el('insp-spend-2').onclick=()=>{const c=combatInspirationCost();if(inspirationMax()-state.inspirationSpent<c){toast('Sin inspiración suficiente');return}state.inspirationSpent+=c;save();render();toast(`Gastaste ${c} inspiración (+${inspirationDie()} a ataque/salvación)`)};
@@ -420,9 +481,10 @@ el('deed-list').addEventListener('click',e=>{const rm=e.target.closest('[data-de
 el('talent-list').addEventListener('click',e=>{const b=e.target.closest('[data-talent-remove]');if(!b)return;state.talents.splice(+b.dataset.talentRemove,1);state.gritSpent=Math.min(state.gritSpent,gritMax());save();render()});
 el('add-talent').onclick=()=>{
   const owned=new Set(state.talents.map(t=>t.name));
-  const why=([n,l,pre])=>owned.has(n)&&!REPEATABLE.has(n)?'Ya lo tenés':l>state.level?`Nivel ${l}`:pre&&TALENTS.some(t=>t[0]===pre)&&!owned.has(pre)?`Requiere ${pre}`:'';
-  const draw=q=>el('talent-options').innerHTML=TALENTS.filter(t=>!q||(t[0]+' '+t[5]).toLowerCase().includes(q)).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(t=>{const w=why(t);return `<div class="entry" style="margin-bottom:8px"><div><h3 style="font-size:14px">${esc(t[0])}${t[3]?' <span class="level-badge">*</span>':''} <span class="level-badge">N${t[1]}</span></h3><small>${state.apiFeats[featApiName(t[0])]?'API: '+esc(state.apiFeats[featApiName(t[0])].benefit):esc(t[5])}${t[2]?' · Requisito: '+esc(t[2]):''} · ${esc(t[4])}</small></div><button class="btn sm primary" data-pick-talent="${esc(t[0])}" ${w?'disabled title="'+esc(w)+'"':''}>${w?esc(w):'＋ Elegir'}</button></div>`}).join('');
-  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">INVESTIGATOR</div><h2>Elegir talento</h2><p class="muted">${usedTalentSlots()} de ${talentSlots()} elegidos. * = talento de studied combat (solo uno se aplica por ataque). Los requisitos que no son talentos los tenés que revisar vos.</p><input id="talent-q" class="search" type="search" placeholder="Filtrar…" style="width:100%;margin-bottom:10px"/><div id="talent-options"></div><p><a href="https://aonprd.com/InvestigatorTalents.aspx" target="_blank" rel="noopener noreferrer">Lista completa en Archives of Nethys ↗</a></p>`);
+  const list=allTalents(),names=new Set(list.map(t=>t.name));
+  const why=t=>owned.has(t.name)&&!REPEATABLE.has(t.name)?'Ya lo tenés':t.level>state.level?`Nivel ${t.level}`:t.prereq&&names.has(t.prereq)&&!owned.has(t.prereq)?`Requiere ${t.prereq}`:'';
+  const draw=q=>el('talent-options').innerHTML=list.filter(t=>!q||[t.name,t.es,t.text].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name)).map(t=>{const w=why(t);return `<div class="entry" style="margin-bottom:8px"><div><h3 style="font-size:14px">${esc(t.name)}${t.studied?' <span class="level-badge">*</span>':''} <span class="level-badge">N${t.level}</span></h3><small>${esc(t.es||t.text)}${t.prereq?' · Requisito: '+esc(t.prereq):''}${t.source?' · '+esc(t.source):''}${t.text&&t.es?' · API en inglés en «Texto completo» al elegirlo':''}</small></div><button class="btn sm primary" data-pick-talent="${esc(t.name)}" ${w?'disabled title="'+esc(w)+'"':''}>${w?esc(w):'＋ Elegir'}</button></div>`}).join('');
+  modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">INVESTIGATOR</div><h2>Elegir talento</h2><p class="muted">${apiTalents?'Desde la API.':'⚠ Lista fija (sin conexión con la API).'} ${usedTalentSlots()} de ${talentSlots()} elegidos. * = talento de studied combat (solo uno se aplica por ataque). Los requisitos que no son talentos los tenés que revisar vos.</p><input id="talent-q" class="search" type="search" placeholder="Filtrar…" style="width:100%;margin-bottom:10px"/><div id="talent-options"></div><p><a href="https://aonprd.com/InvestigatorTalents.aspx" target="_blank" rel="noopener noreferrer">Lista completa en Archives of Nethys ↗</a></p>`);
   draw('');
   el('talent-q').oninput=e=>draw(e.target.value.trim().toLowerCase());
   el('talent-options').addEventListener('click',e=>{const b=e.target.closest('[data-pick-talent]');if(!b)return;state.talents.push({name:b.dataset.pickTalent});save();el('modal-root').innerHTML='';render();toast(usedTalentSlots()>talentSlots()?'Talento agregado (ojo: superás los de tu nivel)':'Talento agregado')});
@@ -431,6 +493,7 @@ el('grit-gain').onclick=()=>{state.gritSpent=Math.max(0,state.gritSpent-1);save(
 el('deeds').addEventListener('change',e=>{state.deeds=e.target.value;save()});
 el('studied-target').addEventListener('change',e=>{state.studiedTarget=e.target.value;save()});
 
+const PROFILE_TEXT=[['ancestry','Raza','Humano'],['alignment','Alineamiento','NB'],['size','Tamaño','Mediano'],['speed','Velocidad','30 pies']];
 const EXTRA=[['strength','Fuerza',1,99],['dexterity','Destreza',1,99],['constitution','Constitución',1,99],['cha','Carisma',1,99],['hpCurrent','PG actuales',-9999,9999],['hpMax','PG máximos',0,9999]];
 const combatView=CombatView.create({modal,esc});
 const partyView=PartyView.create({modal,esc,combatResult:combatView.result});
@@ -469,6 +532,27 @@ const sheetChanged=msg=>{
   save();render();if(msg)toast(msg);
 };
 el('edit-sheet').onclick=()=>partyView.entries(sheet(),sheetChanged);
+const levelView=LevelView.create({modal,esc});
+function exportBackup(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+  a.download='steel-hound-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+el('update-level').onclick=()=>levelView.show(sheet(),{
+  // LevelView writes level/HP/Con into the sheet object; the Steel Hound state keeps level separately.
+  save:async msg=>{state.level=state.sheet.level;save();render();if(msg)toast(msg);return true},
+  export:exportBackup,
+  open:section=>({profile:()=>el('edit-profile').click(),combat:()=>combatView.overview(sheet(),sheetChanged),entries:()=>partyView.entries(sheet(),sheetChanged),
+    equipment:()=>combatView.inventory(sheet(),sheetChanged),spells:()=>{el('modal-root').innerHTML='';el('search').scrollIntoView({block:'center'})}})[section]?.(),
+});
+el('export-data').onclick=exportBackup;
+el('import-data').onclick=()=>el('import-file').click();
+el('import-file').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{const data=JSON.parse(await file.text());if(!data||!Array.isArray(data.formulae)||!Number.isInteger(data.level))throw Error('No es un respaldo de esta hoja.');
+    if(!confirm('¿Reemplazar la hoja actual con el respaldo? Lo que no hayas exportado se pierde.'))return;
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(data));location.reload();}
+  catch(err){toast('No pude restaurar: '+err.message)}
+};
 [['show-combat','overview'],['show-weapons','weapons'],['show-inventory','inventory'],['show-effects','effects']].forEach(([id,view])=>el(id).onclick=()=>combatView[view](sheet(),sheetChanged));
 el('edit-profile').onclick=()=>{
   modal(`<button data-close class="btn sm close">✕</button><div class="eyebrow">PERSONAJE</div><h2>Editar</h2><form id="profile-form">
@@ -477,9 +561,10 @@ el('edit-profile').onclick=()=>{
     <div class="field"><label>Inteligencia</label><input id="p-int" type="number" min="3" max="40" value="${state.int}"/></div></div>
     <div class="field"><label>Sabiduría (para grit)</label><input id="p-wis" type="number" min="3" max="40" value="${state.wis}"/></div>
     <div class="two">${EXTRA.map(([k,label,min,max])=>`<div class="field"><label>${label}</label><input id="p-${k}" type="number" min="${min}" max="${max}" value="${state.sheet[k]??''}"/></div>`).join('')}</div>
-    <div class="field"><label>Tamaño</label><input id="p-size" maxlength="20" placeholder="Mediano" value="${esc(state.sheet.size??'')}"/></div>
+    <div class="two">${PROFILE_TEXT.map(([k,label,ph])=>`<div class="field"><label>${label}</label><input id="p-${k}" maxlength="80" placeholder="${ph}" value="${esc(state.sheet[k]??'')}"/></div>`).join('')}</div>
+    <div class="field"><label>Notas de la hoja</label><textarea id="p-sheetNotes" maxlength="4000" rows="3">${esc(state.sheet.sheetNotes??'')}</textarea></div>
     <button class="btn primary" type="submit">Guardar</button></form>`);
-  el('profile-form').onsubmit=e=>{e.preventDefault();state.name=el('p-name').value.trim()||'Mi investigator';state.level=Number(el('p-level').value);state.int=Number(el('p-int').value);state.wis=Number(el('p-wis').value);for(const [k] of EXTRA){const v=el('p-'+k).value;state.sheet[k]=v===''?null:Number(v)}state.sheet.size=el('p-size').value.trim();save();el('modal-root').innerHTML='';render()};
+  el('profile-form').onsubmit=e=>{e.preventDefault();state.name=el('p-name').value.trim()||'Mi investigator';state.level=Number(el('p-level').value);state.int=Number(el('p-int').value);state.wis=Number(el('p-wis').value);for(const [k] of EXTRA){const v=el('p-'+k).value;state.sheet[k]=v===''?null:Number(v)}for(const [k] of PROFILE_TEXT)state.sheet[k]=el('p-'+k).value.trim();state.sheet.sheetNotes=el('p-sheetNotes').value.trim();save();el('modal-root').innerHTML='';render()};
 };
 
 el('add-manual').onclick=()=>{
@@ -514,7 +599,7 @@ el('search-api').onclick=()=>{
         btn.onclick=()=>{
           const s=json.data.find(x=>x.id===btn.dataset.pick);
           if(state.formulae.some(f=>f.name.toLowerCase()===s.name.toLowerCase())){toast('Ya la tenés agregada');return}
-          state.formulae.push({id:s.slug,name:s.name,level:s.classes.investigator,school:s.school,description:s.description,source:s.source_url});
+          state.formulae.push({id:s.slug,name:s.name,level:s.classes.investigator,school:s.school,description:s.description,source:s.source_url,...spellFields(s)});
           save();render();toast('Agregada: '+s.name);
         };
       });
@@ -525,6 +610,7 @@ el('search-api').onclick=()=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')el('modal-root').innerHTML=''});
 render();
 loadApiFeats();
+loadApiTalents();
 loadApiDeeds();
 </script>
 </body>
