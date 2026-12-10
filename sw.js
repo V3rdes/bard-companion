@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'bard-companion-static-';
-const CACHE = CACHE_PREFIX + 'v18';
+const CACHE = CACHE_PREFIX + 'v20';
 const ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const ASSETS = [
   './src/party-view.js',
   './src/combat-view.js',
   './src/level-view.js',
+  './src/investigator-sheet.js',
   './src/ui.js',
   './src/app-updates.js',
   './src/app.js',

@@ -7,9 +7,6 @@ const BardUI = (() => {
   const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => escapes[char]);
   const levels = [0, ...Party.spellLevels];
-  // Clases con hoja propia (clave: className en minúsculas). Esas hojas guardan en la misma campaña;
-  // las demás clases siguen usando esta pantalla sin cambios.
-  const CLASS_SHEETS = { investigator: 'steel-hound.html', investigador: 'steel-hound.html' };
 
   function toast(message) {
     byId('toast')?.remove();
@@ -54,6 +51,9 @@ const BardUI = (() => {
     const combatView = CombatView.create({ modal, esc });
     const partyView = PartyView.create({ modal, esc, combatResult: combatView.result });
     const levelView = LevelView.create({ modal, esc });
+    // Clases con hoja propia (por ahora el Investigator): se dibujan en lugar de la vista de conjuros,
+    // con la misma barra de herramientas y el mismo guardado.
+    const classSheet = InvestigatorSheet.create({ root: byId('class-sheet-root'), modal, closeModal, esc, toast, save: message => saveSheet(message) });
     let state;
     let filter = 'all';
     let query = '';
@@ -255,18 +255,18 @@ const BardUI = (() => {
         byId('hero-subtitle').textContent = '';
         return;
       }
+      const ownSheet = classSheet.handles(c);
+      byId('bard-content').classList.toggle('hidden', ownSheet);
+      byId('class-sheet-root').classList.toggle('hidden', !ownSheet);
+      if (ownSheet) {
+        classSheet.show(c);
+        return;
+      }
       const slotLevels = Party.spellLevels.filter(level => totalSlots(c, level) > 0 || c.spent[level] > 0);
       const effectiveCharisma = CombatRules.sheet(c).scores.cha.total;
       byId('hero-subtitle').textContent = `${c.name} · Nivel ${c.level} · Carisma ${effectiveCharisma}`;
       byId('summary-level').textContent = c.level;
       byId('summary-class').textContent = [c.className, c.ancestry].filter(Boolean).join(' · ');
-      const classSheet = CLASS_SHEETS[(c.className ?? '').trim().toLowerCase()];
-      const classLink = byId('open-class-sheet');
-      classLink.classList.toggle('hidden', !classSheet);
-      if (classSheet) {
-        classLink.href = classSheet + '?character=' + encodeURIComponent(c.id);
-        classLink.textContent = 'Abrir hoja de ' + c.className;
-      }
       byId('summary-known').textContent = c.spells.length;
       byId('summary-cha').textContent = effectiveCharisma;
       byId('summary-left').textContent = slotLevels.reduce((sum, level) => sum + remainingSlots(c, level), 0);
