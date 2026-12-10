@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'bard-companion-static-';
-const CACHE = CACHE_PREFIX + 'v17';
+const CACHE = CACHE_PREFIX + 'v18';
 const ASSETS = [
   './',
   './index.html',

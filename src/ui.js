@@ -7,6 +7,9 @@ const BardUI = (() => {
   const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => escapes[char]);
   const levels = [0, ...Party.spellLevels];
+  // Clases con hoja propia (clave: className en minúsculas). Esas hojas guardan en la misma campaña;
+  // las demás clases siguen usando esta pantalla sin cambios.
+  const CLASS_SHEETS = { investigator: 'steel-hound.html', investigador: 'steel-hound.html' };
 
   function toast(message) {
     byId('toast')?.remove();
@@ -257,6 +260,13 @@ const BardUI = (() => {
       byId('hero-subtitle').textContent = `${c.name} · Nivel ${c.level} · Carisma ${effectiveCharisma}`;
       byId('summary-level').textContent = c.level;
       byId('summary-class').textContent = [c.className, c.ancestry].filter(Boolean).join(' · ');
+      const classSheet = CLASS_SHEETS[(c.className ?? '').trim().toLowerCase()];
+      const classLink = byId('open-class-sheet');
+      classLink.classList.toggle('hidden', !classSheet);
+      if (classSheet) {
+        classLink.href = classSheet + '?character=' + encodeURIComponent(c.id);
+        classLink.textContent = 'Abrir hoja de ' + c.className;
+      }
       byId('summary-known').textContent = c.spells.length;
       byId('summary-cha').textContent = effectiveCharisma;
       byId('summary-left').textContent = slotLevels.reduce((sum, level) => sum + remainingSlots(c, level), 0);
