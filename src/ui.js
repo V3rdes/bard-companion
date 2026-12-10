@@ -241,7 +241,26 @@ const BardUI = (() => {
       setSpent(spell.l, 1, `Lanzaste ${spell.name} · nivel ${spell.l} −1 espacio`);
     }
 
+    let syncingBonuses = false;
+    let bonusRetryAt = 0;
+    async function syncBonuses() {
+      const blocked = () => editing() || (shared && (!connected || conflicted || unsaved || writing));
+      const selected = character();
+      if (!selected || syncingBonuses || blocked() || Date.now() < bonusRetryAt) return;
+      syncingBonuses = true;
+      try {
+        const found = await PathfinderApi.findBonuses(selected);
+        if (found.failed) bonusRetryAt = Date.now() + 60000;
+        // Si mientras tanto cambió la ficha o hay una edición abierta, se reintenta en el próximo dibujo.
+        if (character() !== selected || blocked() || !PathfinderApi.applyBonuses(selected, found)) return;
+        // El dibujo que dispara el guardado ocurre mientras todavía se está escribiendo: el próximo lote se pide después.
+        if (!await save(found.effects.length ? 'Bonificadores cargados en Efectos' : undefined)) return;
+      } finally { syncingBonuses = false; }
+      syncBonuses();
+    }
+
     function render() {
+      syncBonuses();
       const c = character();
       const selector = byId('character-select');
       selector.innerHTML = state.characters.filter(item => !item.archived)

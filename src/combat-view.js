@@ -305,6 +305,9 @@ const CombatView = (() => {
       if (item) byId('combat-remove').onclick = () => {
         if (!confirm('¿Quitar ' + item.name + ' del inventario de ' + character.name + '?')) return;
         character.inventory = character.inventory.filter(entry => entry.id !== item.id);
+        // Sus efectos cargados automáticamente desde la API se van con el objeto; los cargados a mano quedan.
+        if (character.effects) character.effects = character.effects.filter(effect =>
+          !(effect.equipmentId === item.id && PathfinderApi.isAutoEffect(effect)));
         onChange('Objeto quitado');
         back();
       };
@@ -404,9 +407,10 @@ const CombatView = (() => {
       byId('api-item-results').addEventListener('click', event => {
         const button = event.target.closest('[data-api-item]');
         if (!button) return;
-        const item = PathfinderApi.itemRecord(results[Number(button.dataset.apiItem)]);
+        const record = results[Number(button.dataset.apiItem)];
+        const item = PathfinderApi.itemRecord(record);
         CombatData.putItem(character, item);
-        onChange('Objeto agregado desde catálogo Pathfinder 1e; revisá sus notas y bonificadores.');
+        onChange('Objeto agregado desde catálogo Pathfinder 1e; sus bonificadores aparecen en Efectos.');
         inventory(character, onChange);
       });
     }

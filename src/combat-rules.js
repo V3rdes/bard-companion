@@ -38,6 +38,7 @@ const CombatRules = (() => {
     [['paladin'], 1, ['fortitude', 'will']],
     [['explorador', 'guardabosques', 'ranger'], 1, ['fortitude', 'reflex']],
     [['bardo', 'bard'], 0.75, ['reflex', 'will']],
+    [['investigador', 'investigator'], 0.75, ['reflex', 'will']],
     [['clerigo', 'cleric', 'druida', 'druid'], 0.75, ['fortitude', 'will']],
     [['monje', 'monk'], 0.75, ['fortitude', 'reflex', 'will']],
     [['picaro', 'rogue'], 0.75, ['reflex']],
@@ -95,13 +96,31 @@ const CombatRules = (() => {
     return { total: sum(applied), applied, ignored };
   }
 
+  // Dotes con un bonificador fijo e incondicional: cuentan solas al estar en «Habilidades, dotes y rasgos».
+  // Las condicionales (Weapon Focus, Point-Blank Shot…) se siguen cargando como efecto. Si la dote ya tiene
+  // un efecto cargado a mano (origen «Dote» con el mismo nombre), se usa ese y no se cuenta dos veces.
+  const featBonuses = {
+    'improved initiative': [['initiative', 'untyped', 4]], 'iron will': [['will', 'untyped', 2]],
+    'lightning reflexes': [['reflex', 'untyped', 2]], 'great fortitude': [['fortitude', 'untyped', 2]],
+    dodge: [['ac', 'dodge', 1]],
+  };
+
+  function featEffects(character) {
+    const manual = new Set((character.effects ?? []).filter(effect => effect.sourceKind === 'feat')
+      .flatMap(effect => [normalize(effect.name), normalize(effect.source)]));
+    const feats = new Set((character.feats ?? []).map(feat => normalize(feat.name)));
+    return [...feats].filter(name => featBonuses[name] && !manual.has(name)).flatMap(name =>
+      featBonuses[name].map(([target, type, value]) => ({ target, type, value, label: 'Dote: ' + name, source: name })));
+  }
+
   function getEffects(character) {
     const equipped = new Set((character.inventory ?? []).filter(item => item.equipped).map(item => item.id));
     return (character.effects ?? [])
       .filter(effect => effect.active && (!effect.equipmentId || equipped.has(effect.equipmentId)))
       .flatMap(effect => effect.modifiers.map(modifier => ({
         ...modifier, label: effect.name, source: effect.source || effect.name,
-      })));
+      })))
+      .concat(featEffects(character));
   }
 
   function classProgression(character) {

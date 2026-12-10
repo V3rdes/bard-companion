@@ -9,7 +9,7 @@ const SyncState = (() => {
     ...Object.fromEntries(Party.attributes), name: 'Nombre', className: 'Clase', level: 'Nivel',
     hpCurrent: 'PG actuales', hpMax: 'PG máximos', alignment: 'Alineamiento', ancestry: 'Ascendencia',
     archetypes: 'Arquetipos', size: 'Tamaño', speed: 'Velocidad', spells: 'Grimorio', spent: 'Espacios usados',
-    slotTotals: 'Espacios diarios', lastRest: 'Último descanso', inventory: 'Equipo', effects: 'Efectos',
+    slotTotals: 'Espacios diarios', lastRest: 'Último descanso', inventory: 'Equipo', effects: 'Efectos', bonusChecked: 'Bonificadores revisados',
     skills: 'Habilidades', feats: 'Dotes', traits: 'Rasgos', combat: 'Combate', money: 'Monedas',
     pp: 'Platino', gp: 'Oro', sp: 'Plata', cp: 'Cobre', bab: 'Ataque base', landSpeed: 'Velocidad',
     fortitude: 'Fortaleza', reflex: 'Reflejos', will: 'Voluntad', referenceTotals: 'Totales de la hoja',
