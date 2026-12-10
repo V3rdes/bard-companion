@@ -119,15 +119,6 @@ const InvestigatorSheet = (() => {
     return body;
   }
 
-  // Ataque base 3/4 y Reflejos/Voluntad buenas aunque la ficha esté en «transcribir»: los valores cargados a mano
-  // en Combate siguen mandando. Las dotes con bonificador fijo ya las cuenta CombatRules para todas las clases.
-  const baseSheet = CombatRules.sheet;
-  CombatRules.sheet = c => {
-    if (!handles(c)) return baseSheet(c);
-    const L = c.level, o = c.combat ?? {}, pick = (k, v) => o[k] ?? v;
-    return baseSheet({ ...c, combat: { ...o, bab: pick('bab', Math.floor(L * 3 / 4)), fortitude: pick('fortitude', Math.floor(L / 3)), reflex: pick('reflex', 2 + Math.floor(L / 2)), will: pick('will', 2 + Math.floor(L / 2)) } });
-  };
-
   function create({ root, modal, closeModal, esc, toast, save: saveCharacter }) {
     let c = null;
     let state = null;

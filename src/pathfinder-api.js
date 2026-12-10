@@ -140,33 +140,104 @@ const PathfinderApi = (() => {
     return item;
   }
 
-  // Bonificadores de la API que se cargan solos como efecto del objeto (cuentan solo si está equipado).
-  // Solo los 'foundry-structured' con un número fijo: los demás no son confiables (docs/api-bonificadores-dudosos.md)
-  // y quedan como texto en las notas del objeto.
+  // Bonificadores de la API que se cargan solos como efectos, para dotes, conjuros, extractos y objetos.
+  // Quedan activos solo los que aplican siempre; el resto nace desactivado para tildarlo cuando corresponda:
+  // los que traen condición, los conjuros (hay que lanzarlos) y los de objetos leídos del texto de la regla,
+  // que suelen perder la condición (docs/api-bonificadores-dudosos.md).
   const bonusTargets = {
     ac: 'ac', allSavingThrows: 'saves', fort: 'fortitude', ref: 'reflex', will: 'will', init: 'initiative',
-    cmb: 'cmb', cmd: 'cmd', attack: 'attack', damage: 'damage', str: 'ability:strength', dex: 'ability:dexterity',
-    con: 'ability:constitution', int: 'ability:intelligence', wis: 'ability:wisdom', cha: 'ability:cha',
+    cmb: 'cmb', cmd: 'cmd', attack: 'attack', rattack: 'ranged', mattack: 'melee', damage: 'damage', skills: 'skills',
+    str: 'ability:strength', dex: 'ability:dexterity', con: 'ability:constitution', int: 'ability:intelligence',
+    wis: 'ability:wisdom', cha: 'ability:cha',
   };
   const bonusTypes = { enh: 'enhancement', resist: 'resistance' };
-  const AUTO_EFFECT_NOTE = 'Creado automáticamente desde la API; solo cuenta mientras el objeto está equipado.';
+  const AUTO_EFFECT_NOTE = 'Creado automáticamente desde la API.';
 
-  function itemEffect(record, item) {
-    const modifiers = (Array.isArray(record.bonuses) ? record.bonuses : []).flatMap(bonus => {
-      if (bonus.source !== 'foundry-structured' || !/^[+-]?\d+$/.test(String(bonus.formula ?? '').trim())) return [];
-      const value = Number(bonus.formula);
-      if (bonus.target === 'nac') return [{ target: 'ac', type: bonus.type === 'enh' ? 'naturalEnhancement' : 'naturalArmor', value }];
-      const target = bonusTargets[bonus.target];
-      const type = bonusTypes[bonus.type] ?? bonus.type;
-      return target && CombatRules.types[type] ? [{ target, type, value }] : [];
-    });
-    return modifiers.length ? {
-      name: item.name, sourceKind: 'item', source: item.name, equipmentId: item.id, active: true,
-      modifiers, notes: AUTO_EFFECT_NOTE, ...(item.url ? { url: item.url } : {}),
-    } : null;
+  function bonusModifier(bonus) {
+    if (!/^[+-]?\d{1,2}$/.test(String(bonus.formula ?? '').trim())) return null;
+    const value = Number(bonus.formula);
+    if (bonus.target === 'nac') return { target: 'ac', type: bonus.type === 'enh' ? 'naturalEnhancement' : 'naturalArmor', value };
+    const target = bonusTargets[bonus.target];
+    const type = bonusTypes[bonus.type] ?? bonus.type;
+    return target && CombatRules.types[type] ? { target, type, value } : null;
+  }
+
+  // Un efecto por cada condición distinta, porque cada efecto se tilda entero.
+  function bonusEffects(record, sourceKind, equipmentId) {
+    const groups = new Map();
+    for (const bonus of Array.isArray(record.bonuses) ? record.bonuses : []) {
+      const modifier = bonusModifier(bonus);
+      if (!modifier) continue;
+      const reliable = sourceKind !== 'item' || bonus.source === 'foundry-structured';
+      const key = JSON.stringify([bonus.condition ?? '', reliable]);
+      const group = groups.get(key) ?? { condition: bonus.condition, reliable, modifiers: [], raw: new Set() };
+      group.modifiers.push(modifier);
+      if (bonus.raw) group.raw.add(bonus.raw);
+      groups.set(key, group);
+    }
+    return [...groups.values()].map((group, index) => ({
+      name: record.name + (groups.size > 1 ? ' (' + (index + 1) + ')' : ''),
+      sourceKind, source: record.name, ...(equipmentId ? { equipmentId } : {}),
+      active: sourceKind !== 'spell' && !group.condition && group.reliable,
+      modifiers: group.modifiers,
+      notes: [AUTO_EFFECT_NOTE, group.condition ? 'Condición: ' + group.condition : '', ...group.raw].filter(Boolean).join('\n'),
+      ...(record.source_url ? { url: record.source_url } : {}),
+    }));
   }
 
   const isAutoEffect = effect => String(effect.notes ?? '').startsWith('Creado automáticamente');
+
+  function bonusSources(character) {
+    const entry = (sourceKind, path, name, equipmentId) =>
+      ({ key: sourceKind + ':' + (equipmentId ?? normalize(name)), sourceKind, path, name, equipmentId });
+    return [
+      ...(character.feats ?? []).map(feat => entry('feat', '/feats', feat.name)),
+      ...[...(character.spells ?? []), ...(character.investigator?.formulae ?? [])]
+        .map(spell => entry('spell', '/spells', spell.name)),
+      ...(character.inventory ?? []).map(item => entry('item', '/items', item.name, item.id)),
+    ];
+  }
+
+  // Busca en una sola consulta los bonificadores de todo lo que todavía no se revisó.
+  // Si falla, lo pendiente se reintenta más tarde.
+  async function findBonuses(character) {
+    const checked = new Set(character.bonusChecked ?? []);
+    const loaded = source => (character.effects ?? []).some(effect => source.equipmentId
+      ? effect.equipmentId === source.equipmentId
+      : effect.sourceKind === source.sourceKind &&
+        [effect.name, effect.source].some(name => normalize(name) === normalize(source.name)));
+    const pending = bonusSources(character).filter(source => !checked.has(source.key) && !loaded(source));
+    const found = { checked: [], effects: [], failed: false };
+    // ponytail: hasta 100 nombres por tipo (tope de la API); lo que sobre entra en la pasada siguiente.
+    const batch = ['/feats', '/spells', '/items'].flatMap(path => pending.filter(source => source.path === path).slice(0, 100));
+    if (!batch.length) return found;
+    const names = kind => batch.filter(source => source.path === '/' + kind).map(source => source.name).join('|');
+    try {
+      const { data } = await request('/bonuses', { feats: names('feats'), spells: names('spells'), items: names('items') });
+      for (const source of batch) {
+        const record = data.find(item => '/' + item.kind === source.path && normalize(item.name) === normalize(source.name));
+        if (record) found.effects.push(...bonusEffects(record, source.sourceKind, source.equipmentId));
+        found.checked.push(source.key);
+      }
+    } catch { found.failed = true; }
+    return found;
+  }
+
+  // Agrega lo encontrado y retira los efectos automáticos de dotes y conjuros que ya no están en la ficha.
+  // Devuelve true si cambió algo.
+  function applyBonuses(character, found) {
+    const sources = bonusSources(character);
+    const keys = new Set(sources.map(source => source.key));
+    const before = character.effects ?? [];
+    const kept = before.filter(effect => !isAutoEffect(effect) || effect.equipmentId ||
+      keys.has(effect.sourceKind + ':' + normalize(effect.source)));
+    const effects = [...kept, ...found.effects];
+    const checked = [...new Set([...(character.bonusChecked ?? []), ...found.checked])].filter(key => keys.has(key));
+    const changed = found.effects.length > 0 || kept.length !== before.length ||
+      JSON.stringify(checked) !== JSON.stringify(character.bonusChecked ?? []);
+    if (changed) Object.assign(character, { effects, bonusChecked: checked });
+    return changed;
+  }
 
   function featRecord(record) {
     const sourceUrl = record.source_url ?? '';
@@ -184,5 +255,5 @@ const PathfinderApi = (() => {
     };
   }
 
-  return { classKey, searchSpells, searchItems, searchFeats, spellRecord, itemRecord, itemEffect, isAutoEffect, featRecord };
+  return { classKey, searchSpells, searchItems, searchFeats, spellRecord, itemRecord, isAutoEffect, findBonuses, applyBonuses, featRecord };
 })();

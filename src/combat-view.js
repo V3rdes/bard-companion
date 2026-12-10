@@ -410,10 +410,7 @@ const CombatView = (() => {
         const record = results[Number(button.dataset.apiItem)];
         const item = PathfinderApi.itemRecord(record);
         CombatData.putItem(character, item);
-        const effect = PathfinderApi.itemEffect(record, item);
-        if (effect) character.effects = [...(character.effects ?? []), effect];
-        onChange(effect ? 'Objeto agregado con sus bonificadores; equipalo para que cuenten.'
-          : 'Objeto agregado desde catálogo Pathfinder 1e; revisá sus notas y bonificadores.');
+        onChange('Objeto agregado desde catálogo Pathfinder 1e; sus bonificadores aparecen en Efectos.');
         inventory(character, onChange);
       });
     }
