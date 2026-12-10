@@ -25,6 +25,9 @@
   </style>
 </head>
 <body>
+<div id="campaign-bar" class="hidden" style="max-width:980px;margin:10px auto 0;padding:0 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <a class="btn sm ghost" href="./">← Volver a la mesa</a><span class="smalllabel" id="sync-status"></span>
+</div>
 <main class="app" id="main">
   <header class="top">
     <div>
@@ -135,8 +138,9 @@
   <footer class="footer">
     <div class="row" style="margin-bottom:10px"><button class="btn sm ghost" id="export-data">Exportar respaldo</button>
     <button class="btn sm ghost" id="import-data">Restaurar respaldo</button>
+    <button class="btn sm primary hidden" id="upload-campaign">Subir a la campaña de la mesa</button>
     <input id="import-file" type="file" accept="application/json,.json" class="hidden" aria-label="Importar respaldo JSON" /></div>
-    <p><b>Ficha experimental.</b> Ficha de prueba para un Investigator / Steel Hound, hecha reusando el motor de Bard Companion. Datos solo en este navegador (localStorage). Mecánicas verificadas contra Archives of Nethys (Advanced Class Guide / Ultimate Combat); Pathfinder es marca de Paizo Inc., herramienta no oficial.</p>
+    <p><b>Ficha experimental.</b> Ficha de prueba para un Investigator / Steel Hound, hecha reusando el motor de Bard Companion. Abierta desde la mesa, se guarda en la campaña compartida; abierta suelta, los datos quedan en este navegador. Mecánicas verificadas contra Archives of Nethys (Advanced Class Guide / Ultimate Combat); Pathfinder es marca de Paizo Inc., herramienta no oficial.</p>
     <p>La búsqueda de fórmulas pega directo a <a href="https://api-pathfinder1e.vercel.app" target="_blank" rel="noopener noreferrer">api-pathfinder1e.vercel.app</a> (API propia, pública, filtra por <code>class=investigator</code>).</p>
   </footer>
 </main>
@@ -150,9 +154,16 @@
 <script src="./src/party-view.js"></script>
 <script src="./src/level-up.js"></script>
 <script src="./src/level-view.js"></script>
+<script src="./src/spell-catalog.js"></script>
+<script src="./src/save-state.js"></script>
+<script src="./src/sync-state.js"></script>
+<script src="./src/campaign-config.js"></script>
+<script src="./src/campaign-repository.js"></script>
 <script>
 'use strict';
 const STORAGE_KEY = 'steel-hound:save:v1';
+// ?character=<id> = a character of the shared campaign (opened from the bard app); otherwise the local sheet.
+const CHARACTER_ID=new URLSearchParams(location.search).get('character');
 const API_BASE = 'https://api-pathfinder1e.vercel.app';
 // The API answers with Cache-Control max-age=3600, so the browser kept serving old searches even after F5.
 // no-cache makes it check with the server every time (shared bard files stay untouched).
@@ -178,13 +189,18 @@ const fresh = () => ({
   lastRest:new Date().toISOString(),
 });
 let state;
-try{const raw=localStorage.getItem(STORAGE_KEY);state=raw?JSON.parse(raw):fresh();if(!Array.isArray(state.formulae))throw Error('incompleto')}catch(_){state=fresh()}
-const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(_){toast('No pude guardar localmente.')}};
+try{const raw=CHARACTER_ID?null:localStorage.getItem(STORAGE_KEY);state=raw?JSON.parse(raw):fresh();if(!Array.isArray(state.formulae))throw Error('incompleto')}catch(_){state=fresh()}
+const save=()=>{if(CHARACTER_ID){campaignPush();return}try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(_){toast('No pude guardar localmente.')}};
+function normalize(){
 if(!Array.isArray(state.prepared))state.prepared=[];
 if(!Array.isArray(state.talents))state.talents=[];
+if(!Array.isArray(state.talentedDeeds))state.talentedDeeds=[];
 // deed1 was a default I filled in, not the player's choice: start empty under a new key
 delete state.deed1;state.deed??='';
 if(!state.apiFeats||typeof state.apiFeats!=='object')state.apiFeats={};
+if(!state.sheet||typeof state.sheet!=='object')state.sheet={};
+}
+normalize();
 // Feats (/api/feats) and gunslinger deeds (/api/talents) come from the API; investigator talents and class features stay hardcoded for now.
 const API_FEATS=['Amateur Gunslinger','Gunsmithing','Extra Grit','Rapid Reload'];
 const FEAT_FALLBACK={'Amateur Gunslinger':'Grit (1 al empezar el día, máximo = mod. Sab, mín. 1) y un deed de pistolero de nivel 1.','Gunsmithing':'Fabricar y reparar armas de fuego y munición.'};
@@ -199,9 +215,8 @@ async function loadApiFeats(){
   if(changed){save();render()}
 }
 const featApiName=name=>name.replace(/ \(dote.*$/,'');
-if(!state.sheet||typeof state.sheet!=='object')state.sheet={};
 // ponytail: same character shape as the bard app, so its Combat/Equipment/Effects/Sheet views work unchanged
-function sheet(){return Object.assign(state.sheet,{id:'steel-hound',name:state.name,className:'Investigator',archetypes:'Steel Hound',level:state.level,intelligence:state.int,wisdom:state.wis,spellMode:'manual',castingAbility:'intelligence'})}
+function sheet(){return Object.assign(state.sheet,{id:CHARACTER_ID??'steel-hound',name:state.name,className:'Investigator',archetypes:'Steel Hound',level:state.level,intelligence:state.int,wisdom:state.wis,spellMode:'manual',castingAbility:'intelligence'})}
 let filter='',levelFilter='all';
 
 function totalExtracts(l){const base=BASE_SLOTS[state.level]?.[l-1]||0;if(!base)return 0;const m=intMod();return base+((m>=l)?(1+Math.floor((m-l)/4)):0)}
@@ -553,6 +568,7 @@ el('import-file').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   try{const data=JSON.parse(await file.text());if(!data||!Array.isArray(data.formulae)||!Number.isInteger(data.level))throw Error('No es un respaldo de esta hoja.');
     if(!confirm('¿Reemplazar la hoja actual con el respaldo? Lo que no hayas exportado se pierde.'))return;
+    if(CHARACTER_ID){const keep=state.sheet;state={...data,sheet:Object.assign(keep,data.sheet,{id:CHARACTER_ID})};normalize();save();render();toast('Respaldo restaurado');return}
     localStorage.setItem(STORAGE_KEY,JSON.stringify(data));location.reload();}
   catch(err){toast('No pude restaurar: '+err.message)}
 };
@@ -611,6 +627,87 @@ el('search-api').onclick=()=>{
 };
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')el('modal-root').innerHTML=''});
+// ---------- Shared campaign: same Supabase campaign and login as the bard app.
+// The character is a normal campaign sheet; Steel Hound-only data lives in character.investigator.
+const SDK_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
+const OWN_FIELDS=['name','level','int','wis','spent','lastRest','sheet','schema'];
+let campaign=null; // {repo, state, name, dirty, busy, timer}
+const syncStatus=msg=>el('sync-status').textContent=msg;
+function toCharacter(c){
+  const investigator=Object.fromEntries(Object.entries(state).filter(([k])=>!OWN_FIELDS.includes(k)));
+  Object.assign(c,sheet());
+  return Object.assign(c,{name:state.name,spent:{...state.spent},lastRest:state.lastRest??null,cha:c.cha??10,spells:Array.isArray(c.spells)?c.spells:[],investigator});
+}
+function fromCharacter(c){
+  const base=fresh();
+  return {...base,...(c.investigator??{}),name:c.name,level:c.level,int:c.intelligence??base.int,wis:c.wisdom??base.wis,spent:{...base.spent,...c.spent},lastRest:c.lastRest??null,sheet:c};
+}
+// The bard app rejects the whole campaign if one sheet is invalid, so never upload one it would reject.
+const checkCharacter=c=>SaveState.parseBackup(JSON.stringify({schema:2,activeCharacter:null,characters:[c]}));
+async function connect(){
+  if(!location.protocol.startsWith('http'))throw Error('abrí la hoja desde la app publicada, no como archivo.');
+  const {createClient}=await import(SDK_URL);
+  const client=createClient(CampaignConfig.url,CampaignConfig.publishableKey,{auth:{detectSessionInUrl:false}});
+  const {data,error}=await client.auth.getSession();if(error)throw error;
+  if(!data.session)throw Error('primero entrá a la campaña desde la app de la mesa, en este mismo navegador.');
+  const {data:rows,error:err}=await client.from('campaigns').select('id, name');if(err)throw err;
+  if(rows.length!==1)throw Error('la cuenta debe estar vinculada a una sola campaña.');
+  const repo=CampaignRepository.create(client,rows[0].id);
+  return {repo,state:await repo.load(),name:rows[0].name,dirty:false,busy:false,timer:0};
+}
+function adoptCharacter(){
+  const c=campaign.state.characters.find(x=>x.id===CHARACTER_ID);
+  if(!c)throw Error('esa ficha no está en la campaña.');
+  state=fromCharacter(c);normalize();render();
+}
+async function openCampaign(){
+  el('campaign-bar').classList.remove('hidden');el('main').inert=true;syncStatus('Conectando con la campaña…');
+  try{campaign=await connect();adoptCharacter();el('main').inert=false;syncStatus('Campaña · '+campaign.name+' · los cambios se guardan solos');loadApiFeats()}
+  catch(err){campaign=null;syncStatus('⚠ No pude abrir la ficha de la campaña: '+err.message)}
+}
+function campaignPush(){
+  if(!campaign)return; // main is inert until the campaign loads
+  campaign.dirty=true;syncStatus('Guardando…');clearTimeout(campaign.timer);campaign.timer=setTimeout(flushCampaign,700);
+}
+async function flushCampaign(){
+  if(!campaign||campaign.busy||!campaign.dirty)return;
+  campaign.busy=true;campaign.dirty=false;
+  try{
+    const mine=()=>campaign.state.characters.find(x=>x.id===CHARACTER_ID);
+    checkCharacter(toCharacter(mine()));
+    let ok=await campaign.repo.save(campaign.state);
+    if(!ok){ // another device saved first: take their changes, this sheet wins on the fields it edits
+      campaign.state=(await campaign.repo.rebase(campaign.state,{preferLocal:true})).state;
+      state.sheet=mine();toCharacter(state.sheet);ok=await campaign.repo.save(campaign.state);
+    }
+    if(!ok)throw Error('conflicto');
+    syncStatus('Campaña · '+campaign.name+' · guardado '+new Date().toLocaleTimeString('es-AR'));
+  }catch(err){campaign.dirty=true;syncStatus('⚠ No se pudo guardar en la campaña'+(/inválid/.test(err.message)?': '+err.message:'. Se reintenta solo.'))}
+  finally{campaign.busy=false;if(campaign.dirty)campaign.timer=setTimeout(flushCampaign,8000)}
+}
+async function refreshCampaign(){
+  // ponytail: refresh on focus only (no polling); skipped while a modal is open so its edits aren't lost
+  if(!campaign||campaign.dirty||campaign.busy||document.hidden||el('modal-root').innerHTML)return;
+  try{const latest=await campaign.repo.fetchLatest();if(campaign.dirty||campaign.busy||!campaign.repo.changed(latest))return;
+    campaign.state=campaign.repo.adopt(latest);adoptCharacter()}catch(_){}
+}
+async function uploadToCampaign(){
+  if(!confirm('¿Subir esta hoja a la campaña de la mesa? Va a aparecer en la lista de personajes. La copia de este navegador queda como respaldo.'))return;
+  try{
+    const cs=await connect();
+    const profile=JSON.parse(JSON.stringify(toCharacter({})));delete profile.id;
+    const c=Party.add(cs.state,profile,{activate:false});checkCharacter(c);
+    if(!await cs.repo.save(cs.state))throw Error('otro dispositivo guardó al mismo tiempo, probá de nuevo.');
+    location.assign('?character='+encodeURIComponent(c.id));
+  }catch(err){toast('No pude subirla: '+err.message)}
+}
+if(CHARACTER_ID){
+  openCampaign();
+  addEventListener('focus',refreshCampaign);document.addEventListener('visibilitychange',refreshCampaign);
+  addEventListener('online',flushCampaign);
+  addEventListener('beforeunload',e=>{if(campaign?.dirty||campaign?.busy)e.preventDefault()});
+}else if(location.protocol.startsWith('http')){el('upload-campaign').classList.remove('hidden');el('upload-campaign').onclick=uploadToCampaign}
+
 render();
 loadApiFeats();
 loadApiTalents();
