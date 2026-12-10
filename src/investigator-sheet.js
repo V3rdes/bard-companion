@@ -206,7 +206,13 @@ const InvestigatorSheet = (() => {
       [11,'Talented Shot',()=>`Puede tomar un deed de pistolero de nivel ${state.level-4} o menos en lugar de un talento.`],
       [20,'Inspiración verdadera (True inspiration)',()=>'Inspiración gratis en todas las pruebas de habilidad y característica; el dado pasa a 2d6 (2d8 con Amazing Inspiration).'],
     ];
-    function extractDC(level){return 10+level+intMod()}
+    // Misma CD que los conjuros del bardo (CombatRules.spellDC): 10 + nivel + mod. Int, más los efectos sobre
+    // «CD de conjuros» o la de una escuela y Spell Focus (Encantamiento) si está marcado en el perfil.
+    const SCHOOLS={abjuration:'Abjuración',conjuration:'Conjuración',divination:'Adivinación',enchantment:'Encantamiento',evocation:'Evocación',illusion:'Ilusión',necromancy:'Nigromancia',transmutation:'Transmutación'};
+    function extractDC(level,school=''){
+      const name=SCHOOLS[String(school).trim().toLowerCase().split(/[\s(]/)[0]]??school;
+      return CombatRules.spellDC({...c,spellMode:'manual',castingAbility:'intelligence'},{l:level,save:'',school:name})?.total??10+level+intMod();
+    }
     // Fórmulas gratis por nivel (2 + mod. Int a nivel 1, +1 por nivel). No hay tope: se pueden copiar más de libros
     // de alquimista/investigador o del libro de un mago (ACG, Alchemy).
     function freeFormulae(){return Math.max(2,2+Math.max(0,intMod()))+(state.level-1)}
@@ -430,7 +436,7 @@ const InvestigatorSheet = (() => {
       const f=state.formulae.find(x=>x.id===id);if(!f)return;
       const cell=(label,v)=>`<div class="detail-cell"><b>${label}</b>${esc(v||'Consultar reglas')}</div>`;
       investigatorModal(`<button data-close class="btn sm close" aria-label="Cerrar">✕</button><div class="eyebrow">${f.level===0?'TRUCO':'FÓRMULA DE NIVEL '+f.level}</div><h2>${esc(f.name)}</h2><p class="muted">${esc(f.school||'Sin escuela especificada')}</p>
-        <div class="detail-grid">${cell('Lanzamiento',f.cast)}${cell('Componentes',f.components)}${cell('Alcance',f.range)}${cell('Duración',f.duration)}${cell('Salvación',f.save)}<div class="detail-cell"><b>CD de salvación</b>${f.level===0?10+intMod():extractDC(f.level)}</div></div>
+        <div class="detail-grid">${cell('Lanzamiento',f.cast)}${cell('Componentes',f.components)}${cell('Alcance',f.range)}${cell('Duración',f.duration)}${cell('Salvación',f.save)}<div class="detail-cell"><b>CD de salvación</b>${extractDC(f.level,f.school)}</div></div>
         <h3>Cómo funciona</h3><div class="rule-text">${esc(strip(f.description)||'Sin descripción.')}</div>
         <p class="muted" style="font-size:12px">Preparados: ${state.prepared.filter(p=>p.name===f.name).length} · Libres de nivel ${f.level}: ${f.level?openSlots(f.level):'—'}</p>
         <div class="detail-foot">${/^https?:/.test(f.source??'')?`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(f.source)}">Ver fuente ↗</a>`:''}<button class="btn bad" id="remove-formula">Quitar</button><button class="btn primary" id="use-detail" ${canUse(f)?'':'disabled'}>${f.level===0?'Usar truco':'Usar · nivel '+f.level}</button></div>`);
