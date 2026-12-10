@@ -15,7 +15,9 @@ const InvestigatorSheet = (() => {
     <div class="card"><div class="smalllabel">Extractos restantes</div><div class="hero-number" id="s-extracts-left">0</div><div class="smalllabel">sin contar trucos</div></div>
   </section>
 
-  <p id="s-hp" class="muted" style="margin:6px 0"></p>
+  <div class="hp-line muted"><span id="s-hp" role="status"></span>
+    <span class="hp-steps" id="hp-steps">${[-10,-5,-1,1,5,10].map(n=>`<button class="hp-step" data-hp="${n}" aria-label="${n<0?'Bajar':'Subir'} ${Math.abs(n)} PG">${n<0?'−':'+'}${Math.abs(n)}</button>`).join('')}</span>
+  </div>
   <div class="info-panel">CD de extracto = 10 + nivel + mod. Int (con efectos, p. ej. una diadema). Inspiración, grit y Trapfinding se recalculan solos al cambiar nivel/Int/Sab.</div>
 
   <details style="margin-top:28px">
@@ -101,6 +103,10 @@ const InvestigatorSheet = (() => {
 .investigator-sheet .entries{display:grid;gap:9px}
 .investigator-sheet .entry{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;border:1px solid #36465c;background:rgba(23,35,54,.97);padding:12px 13px;border-radius:13px}
 .investigator-sheet .entry h3{margin:0;font-size:15px}.investigator-sheet .entry small{display:block;color:var(--muted,#b2bdcc);font-size:12px;margin-top:2px}
+.investigator-sheet .hp-line{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0}
+.investigator-sheet .hp-steps{display:flex;gap:4px}
+.investigator-sheet .hp-step{min-width:34px;min-height:30px;font-size:12px;border:1px solid #36465c;border-radius:8px;background:transparent;color:var(--muted,#b2bdcc)}
+.investigator-sheet .hp-step:hover:not(:disabled){color:var(--text);background:#243750}
 .investigator-sheet .formula-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .investigator-sheet .formula-grid .empty{grid-column:1/-1}
 .investigator-sheet .formula{display:flex;flex-direction:column;gap:7px;border:1px solid #36465c;background:rgba(23,35,54,.97);padding:12px;border-radius:13px;min-width:0}
@@ -359,7 +365,8 @@ const InvestigatorSheet = (() => {
       const rest=state.lastRest?new Date(state.lastRest):null;
       el('last-rest').textContent=rest&&!Number.isNaN(rest.valueOf())?'Último descanso · '+rest.toLocaleString('es-AR'):'Último descanso sin registrar';
       el('s-level').textContent=state.level;
-      el('s-hp').textContent=`PG ${c.hpCurrent??'—'} / ${c.hpMax??'—'}`;
+      el('s-hp').textContent=`PG ${c.hpCurrent??c.hpMax??'—'} / ${c.hpMax??'—'}`;
+      root.querySelectorAll('[data-hp]').forEach(b=>b.disabled=(c.hpCurrent??c.hpMax)==null);
       el('formula-count').textContent=state.formulae.length;
       let left=0;for(let l=1;l<=6;l++)left+=remaining(l);
       el('s-extracts-left').textContent=left;
@@ -455,6 +462,11 @@ const InvestigatorSheet = (() => {
     el('filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;levelFilter=b.dataset.filter;render()});
     el('known-reminder').addEventListener('click',e=>{if(e.target.closest('[data-openadd]'))el('search-api').click()});
 
+    // Sin PG actuales registrados se parte del máximo; curar no lo supera y el daño puede dejarlos en negativo.
+    el('hp-steps').addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!b)return;
+      const current=c.hpCurrent??c.hpMax;if(current==null)return;
+      const next=Math.max(-9999,Math.min(c.hpMax??9999,current+Number(b.dataset.hp)));
+      if(next!==c.hpCurrent){c.hpCurrent=next;save()}});
     el('insp-spend-1').onclick=()=>{if(inspirationMax()-state.inspirationSpent<1){toast('Sin inspiración');return}state.inspirationSpent++;save(`Gastaste 1 inspiración (+${inspirationDie()})`)};
     el('insp-spend-2').onclick=()=>{const cost=combatInspirationCost();if(inspirationMax()-state.inspirationSpent<cost){toast('Sin inspiración suficiente');return}state.inspirationSpent+=cost;save(`Gastaste ${cost} inspiración (+${inspirationDie()} a ataque/salvación)`)};
     el('insp-restore').onclick=()=>{state.inspirationSpent=0;save()};

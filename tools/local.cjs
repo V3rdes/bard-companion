@@ -14,7 +14,7 @@ if (!localStorage.getItem('bard-companion:save:v2')) {
     description: 'Descripción de prueba de ' + name + ', lo bastante larga como para ver cómo se corta el texto dentro de cada celda de la grilla.' });
   Object.assign(state.characters[0], {
     name: 'Aldric (prueba)', className: 'Investigator', archetypes: 'Steel Hound', level: 8,
-    strength: 9, dexterity: 14, constitution: 18, intelligence: 18, wisdom: 12, cha: 10, spells: [],
+    strength: 9, hpMax: 76, hpCurrent: 76, dexterity: 14, constitution: 18, intelligence: 18, wisdom: 12, cha: 10, spells: [],
     investigator: { formulae: [formula('Cure Light Wounds', 1, 'Conjuración'), formula('Shield', 1, 'Abjuración'),
       formula('True Strike', 1, 'Adivinación'), formula('Barkskin', 2, 'Transmutación'),
       formula('Invisibility', 2, 'Ilusión'), formula('Haste', 3, 'Transmutación'), formula('Heroism', 3, 'Encantamiento')] },
