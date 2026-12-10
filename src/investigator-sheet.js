@@ -119,23 +119,20 @@ const InvestigatorSheet = (() => {
     return body;
   }
 
-  // Reglas del Investigator para los cálculos de combate: ataque base 3/4, Reflejos y Voluntad buenas, más las
-  // dotes con un bonificador fijo e incondicional (las condicionales van en Efectos). Solo para Investigators.
-  const FEAT_EFFECTS={'improved initiative':[['initiative','untyped',4]],'iron will':[['will','untyped',2]],'lightning reflexes':[['reflex','untyped',2]],'great fortitude':[['fortitude','untyped',2]],'dodge':[['ac','dodge',1]]};
+  // Ataque base 3/4 y Reflejos/Voluntad buenas aunque la ficha esté en «transcribir»: los valores cargados a mano
+  // en Combate siguen mandando. Las dotes con bonificador fijo ya las cuenta CombatRules para todas las clases.
   const baseSheet = CombatRules.sheet;
   CombatRules.sheet = c => {
     if (!handles(c)) return baseSheet(c);
     const L = c.level, o = c.combat ?? {}, pick = (k, v) => o[k] ?? v;
-    const featEffects = (c.feats ?? []).flatMap(f => (FEAT_EFFECTS[norm(f.name)] ?? []).length ? [{ name: f.name, sourceKind: 'feat', source: f.name, active: true, modifiers: FEAT_EFFECTS[norm(f.name)].map(([target, type, value]) => ({ target, type, value })) }] : []);
-    return baseSheet({ ...c, effects: [...(c.effects ?? []), ...featEffects], combat: { ...o, bab: pick('bab', Math.floor(L * 3 / 4)), fortitude: pick('fortitude', Math.floor(L / 3)), reflex: pick('reflex', 2 + Math.floor(L / 2)), will: pick('will', 2 + Math.floor(L / 2)) } });
+    return baseSheet({ ...c, combat: { ...o, bab: pick('bab', Math.floor(L * 3 / 4)), fortitude: pick('fortitude', Math.floor(L / 3)), reflex: pick('reflex', 2 + Math.floor(L / 2)), will: pick('will', 2 + Math.floor(L / 2)) } });
   };
 
   function create({ root, modal, closeModal, esc, toast, save: saveCharacter }) {
     let c = null;
     let state = null;
     let filter = '', levelFilter = 'all';
-    let apiTalents = null, apiDeeds = null, pendingEffect = null;
-    const visible = () => Boolean(c) && !root.classList.contains('hidden');
+    let apiTalents = null, apiDeeds = null;
     const el = id => root.querySelector('#' + id) ?? document.getElementById(id);
     const save = message => saveCharacter(message);
 
@@ -509,39 +506,6 @@ const InvestigatorSheet = (() => {
       };
     };
 
-    // Objetos del catálogo: las armas de fuego son a distancia y los bonificadores confiables de la API se cargan
-    // como efecto del objeto (solo 'foundry-structured', ver docs/api-bonificadores-dudosos.md).
-    const BONUS_TARGETS={ac:'ac',allSavingThrows:'saves',fort:'fortitude',ref:'reflex',will:'will',init:'initiative',cmb:'cmb',cmd:'cmd',attack:'attack',damage:'damage',str:'ability:strength',dex:'ability:dexterity',con:'ability:constitution',int:'ability:intelligence',wis:'ability:wisdom',cha:'ability:cha'};
-    const BONUS_TYPES={enh:'enhancement',resist:'resistance'};
-    function itemEffect(record,item){
-      const modifiers=(Array.isArray(record.bonuses)?record.bonuses:[]).flatMap(b=>{
-        if(b.source!=='foundry-structured'||!/^[+-]?\d+$/.test(String(b.formula??'').trim()))return [];
-        const value=Number(b.formula);
-        if(b.target==='nac')return [{target:'ac',type:b.type==='enh'?'naturalEnhancement':'naturalArmor',value}];
-        const target=BONUS_TARGETS[b.target],type=BONUS_TYPES[b.type]??b.type;
-        return target&&CombatRules.types[type]?[{target,type,value}]:[];
-      });
-      return modifiers.length?{name:item.name,sourceKind:'item',source:item.name,equipmentId:item.id,active:true,modifiers,notes:'Creado automáticamente desde la API; solo cuenta mientras el objeto está equipado.',url:item.url}:null;
-    }
-    const baseItemRecord=PathfinderApi.itemRecord;
-    PathfinderApi.itemRecord=(record,...rest)=>{
-      const item=baseItemRecord(record,...rest);
-      if(!visible())return item;
-      if(String(record.base_stats?.proficiency??'').toLowerCase()==='firearm')item.mode='ranged'; // la API marca las pistolas como "One-Handed"
-      pendingEffect=itemEffect(record,item);
-      return item;
-    };
-    // Después de cada guardado: agrega el efecto del objeto recién traído y borra los efectos automáticos de
-    // objetos que ya no están en el inventario (los efectos cargados a mano no se tocan).
-    function syncItemEffects(){
-      let changed=false;
-      if(pendingEffect&&(c.inventory??[]).some(i=>i.id===pendingEffect.equipmentId)){c.effects=[...(c.effects??[]),pendingEffect];changed=true}
-      pendingEffect=null;
-      const ids=new Set((c.inventory??[]).map(i=>i.id));
-      const kept=(c.effects??[]).filter(e=>!(e.equipmentId&&!ids.has(e.equipmentId)&&String(e.notes??'').startsWith('Creado automáticamente')));
-      if(kept.length!==(c.effects??[]).length){c.effects=kept;changed=true}
-      if(changed)save('Bonificadores del objeto actualizados; equipalo para que cuenten.');
-    }
 
     // La hoja suelta anterior (steel-hound.html, guardada en este navegador) se puede pasar una vez a este personaje.
     const LEGACY_KEY = 'steel-hound:save:v1', LEGACY_DONE = 'steel-hound:save:v1:moved';
@@ -571,7 +535,6 @@ const InvestigatorSheet = (() => {
       bind(character);
       render();
       renderLegacy();
-      syncItemEffects();
       loadApiFeats();
       if(!loaded){loaded=true;loadApiTalents();loadApiDeeds()}
     }

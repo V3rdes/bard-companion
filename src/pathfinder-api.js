@@ -120,6 +120,8 @@ const PathfinderApi = (() => {
       if (range) item.range = Number(range[1]);
       const category = String(stats.category ?? '').toLowerCase();
       item.mode = category.includes('ranged') || category.includes('thrown') ? 'ranged' : 'melee';
+      // La API marca las pistolas como «One-Handed»: las armas de fuego siempre son a distancia.
+      if (String(stats.proficiency ?? '').toLowerCase() === 'firearm') item.mode = 'ranged';
       const damageType = String(stats.damage_type ?? '').trim().toUpperCase();
       item.damageType = ({ P: 'Perforante', S: 'Cortante', B: 'Contundente' })[damageType] ?? damageType;
     }
@@ -138,6 +140,34 @@ const PathfinderApi = (() => {
     return item;
   }
 
+  // Bonificadores de la API que se cargan solos como efecto del objeto (cuentan solo si está equipado).
+  // Solo los 'foundry-structured' con un número fijo: los demás no son confiables (docs/api-bonificadores-dudosos.md)
+  // y quedan como texto en las notas del objeto.
+  const bonusTargets = {
+    ac: 'ac', allSavingThrows: 'saves', fort: 'fortitude', ref: 'reflex', will: 'will', init: 'initiative',
+    cmb: 'cmb', cmd: 'cmd', attack: 'attack', damage: 'damage', str: 'ability:strength', dex: 'ability:dexterity',
+    con: 'ability:constitution', int: 'ability:intelligence', wis: 'ability:wisdom', cha: 'ability:cha',
+  };
+  const bonusTypes = { enh: 'enhancement', resist: 'resistance' };
+  const AUTO_EFFECT_NOTE = 'Creado automáticamente desde la API; solo cuenta mientras el objeto está equipado.';
+
+  function itemEffect(record, item) {
+    const modifiers = (Array.isArray(record.bonuses) ? record.bonuses : []).flatMap(bonus => {
+      if (bonus.source !== 'foundry-structured' || !/^[+-]?\d+$/.test(String(bonus.formula ?? '').trim())) return [];
+      const value = Number(bonus.formula);
+      if (bonus.target === 'nac') return [{ target: 'ac', type: bonus.type === 'enh' ? 'naturalEnhancement' : 'naturalArmor', value }];
+      const target = bonusTargets[bonus.target];
+      const type = bonusTypes[bonus.type] ?? bonus.type;
+      return target && CombatRules.types[type] ? [{ target, type, value }] : [];
+    });
+    return modifiers.length ? {
+      name: item.name, sourceKind: 'item', source: item.name, equipmentId: item.id, active: true,
+      modifiers, notes: AUTO_EFFECT_NOTE, ...(item.url ? { url: item.url } : {}),
+    } : null;
+  }
+
+  const isAutoEffect = effect => String(effect.notes ?? '').startsWith('Creado automáticamente');
+
   function featRecord(record) {
     const sourceUrl = record.source_url ?? '';
     return {
@@ -154,5 +184,5 @@ const PathfinderApi = (() => {
     };
   }
 
-  return { classKey, searchSpells, searchItems, searchFeats, spellRecord, itemRecord, featRecord };
+  return { classKey, searchSpells, searchItems, searchFeats, spellRecord, itemRecord, itemEffect, isAutoEffect, featRecord };
 })();
