@@ -10,10 +10,9 @@ const InvestigatorSheet = (() => {
   const MARKUP = `  <div id="legacy-import" class="info-panel hidden"></div>
   <section class="dash" aria-label="Resumen">
     <div class="card"><div class="smalllabel">Nivel</div><div class="hero-number" id="s-level">4</div><div class="smalllabel" id="s-class">Investigator</div></div>
-    <div class="card"><div class="smalllabel">Fórmulas conocidas</div><div class="hero-number" id="s-known">0</div><div class="smalllabel" id="s-known-max">sin límite</div></div>
-    <div class="card"><div class="smalllabel">Extractos hoy</div><div class="hero-number" id="s-extracts-left">0</div><div class="smalllabel">sin contar trucos</div></div>
-    <div class="card"><div class="smalllabel">Inteligencia</div><div class="hero-number" id="s-int">0</div><div class="smalllabel" id="s-int-mod"></div></div>
-    <div class="card"><div class="smalllabel">Grit</div><div class="hero-number" id="s-grit">0</div><div class="smalllabel" id="s-grit-max">de 0 máx.</div></div>
+    <div class="card"><div class="smalllabel">CA</div><div class="hero-number" id="s-ac">—</div><div class="smalllabel" id="s-ac-other"></div></div>
+    <div class="card"><div class="smalllabel">Ataque base</div><div class="hero-number" id="s-bab">—</div><div class="smalllabel" id="s-full-attack"></div><div class="smalllabel" id="s-maneuvers"></div></div>
+    <div class="card"><div class="smalllabel">Extractos restantes</div><div class="hero-number" id="s-extracts-left">0</div><div class="smalllabel">sin contar trucos</div></div>
   </section>
 
   <p id="s-hp" class="muted" style="margin:6px 0"></p>
@@ -34,13 +33,16 @@ const InvestigatorSheet = (() => {
   <p class="muted" style="font-size:12px;margin-top:0">Dorado = preparado, verde = espacio libre para mezclar en el momento (1 minuto). Un extracto dura 1 día y después pierde su efecto: los que no uses <b>no pasan al día siguiente</b> y el descanso los borra.</p>
   <section class="entries" id="prepared-list"></section>
 
-  <div class="headrow" style="margin-top:28px"><h2 class="section-title">Fórmulas conocidas</h2><div class="row">
+  <details style="margin-top:28px">
+    <summary class="section-title" style="cursor:pointer">Fórmulas conocidas (<span id="formula-count">0</span>)</summary>
+  <div class="row" style="margin-top:11px">
     <button class="btn sm" id="search-api">🔎 Buscar en API Pathfinder 1e</button>
     <button class="btn primary sm" id="add-manual">＋ Agregar manual</button>
-  </div></div>
+  </div>
   <div id="known-reminder" class="info-panel hidden"></div>
   <div class="toolbar"><input id="formula-search" class="search" type="search" placeholder="Buscar fórmula, efecto o escuela…" /><nav class="filters" id="filters" aria-label="Filtrar por nivel"></nav></div>
-  <section class="entries" id="formula-list"></section>
+  <section class="formula-grid" id="formula-list"></section>
+  </details>
 
   <div class="headrow" style="margin-top:28px"><h2 class="section-title">Inspiración</h2></div>
   <div class="info-panel" id="insp-info"></div>
@@ -99,6 +101,14 @@ const InvestigatorSheet = (() => {
 .investigator-sheet .entries{display:grid;gap:9px}
 .investigator-sheet .entry{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;border:1px solid #36465c;background:rgba(23,35,54,.97);padding:12px 13px;border-radius:13px}
 .investigator-sheet .entry h3{margin:0;font-size:15px}.investigator-sheet .entry small{display:block;color:var(--muted,#b2bdcc);font-size:12px;margin-top:2px}
+.investigator-sheet .formula-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.investigator-sheet .formula-grid .empty{grid-column:1/-1}
+.investigator-sheet .formula{display:flex;flex-direction:column;gap:7px;border:1px solid #36465c;background:rgba(23,35,54,.97);padding:12px;border-radius:13px;min-width:0}
+.investigator-sheet .formula h3{margin:0;font-size:15px}.investigator-sheet .formula small{color:var(--muted,#b2bdcc);font-size:12px}
+.investigator-sheet .formula p{margin:0;font-size:13px;color:#d6dbe5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.investigator-sheet .formula .row{margin-top:auto}
+@media(max-width:700px){.investigator-sheet .formula-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.investigator-sheet .formula-grid{grid-template-columns:1fr}}
 .investigator-sheet .pip.prep{background:var(--gold,#edc886)}
 .investigator-modal .entry{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;border:1px solid #36465c;padding:10px 12px;border-radius:13px}
 .investigator-modal .entry h3{margin:0}.investigator-modal .entry small{display:block;color:var(--muted,#b2bdcc);font-size:12px;margin-top:2px}`;
@@ -335,18 +345,24 @@ const InvestigatorSheet = (() => {
     function render(){
       if (!c) return;
       el('hero-subtitle').textContent=`${state.name} · ${c.className || 'Investigator'}${c.archetypes?' ('+c.archetypes+')':''} · Nivel ${state.level} · Inteligencia ${intScore()}`;
-      el('s-int').textContent=intScore();el('s-int-mod').textContent=`mod. ${intMod()>=0?'+':''}${intMod()}${intScore()!==state.int?` · base ${state.int}`:''}`;
+      const stats=CombatRules.sheet(c), shown_=v=>v??'—', bonus=v=>v==null?'—':CombatRules.signed(v);
+      el('s-ac').textContent=shown_(stats.defense.ac.total);
+      el('s-ac-other').textContent=`toque ${shown_(stats.defense.touch.total)} · desprevenido ${shown_(stats.defense.flat.total)}`;
+      // Ataque completo: un ataque más en ataque base +6, +11 y +16 (lo resuelve CombatRules.weapon).
+      const full=mode=>CombatRules.weapon(stats,{mode}),sequence=attacks=>attacks.map(a=>a.replace('d20','').replace(/\s/g,'')||'+0').join(' / ')||'—';
+      const ranged=full('ranged'),melee=full('melee');
+      el('s-bab').textContent=stats.bab==null?'—':Array.from({length:Math.min(4,Math.max(1,Math.ceil(stats.bab/5)))},(_,i)=>bonus(stats.bab-i*5)).join(' / ');
+      el('s-full-attack').innerHTML=`Distancia ${esc(sequence(ranged.attacks))}<br>Cuerpo a cuerpo ${esc(sequence(melee.attacks))}`+
+        (ranged.extra.total>0?`<br>+${esc(ranged.extra.total)} ataque(s) extra al máximo`:'');
+      el('s-maneuvers').textContent=`BMC ${bonus(stats.maneuvers.cmb.total)} · DMC ${shown_(stats.maneuvers.cmd.total)}`;
       el('s-class').textContent=[c.className||'Investigator',c.ancestry].filter(Boolean).join(' · ');
       const rest=state.lastRest?new Date(state.lastRest):null;
       el('last-rest').textContent=rest&&!Number.isNaN(rest.valueOf())?'Último descanso · '+rest.toLocaleString('es-AR'):'Último descanso sin registrar';
       el('s-level').textContent=state.level;
       el('s-hp').textContent=`PG ${c.hpCurrent??'—'} / ${c.hpMax??'—'}`;
-      el('s-known').textContent=state.formulae.length;
-      el('s-known-max').textContent=`sin límite · ${freeFormulae()} gratis por nivel`;
+      el('formula-count').textContent=state.formulae.length;
       let left=0;for(let l=1;l<=6;l++)left+=remaining(l);
       el('s-extracts-left').textContent=left;
-      el('s-grit').textContent=gritMax()-state.gritSpent;
-      el('s-grit-max').textContent=`de ${gritMax()} máx.`;
 
       const levels=[1,2,3,4,5,6].filter(l=>totalExtracts(l)>0);
       el('slot-grid').innerHTML=levels.map(l=>{const total=totalExtracts(l),rem=remaining(l),prep=preparedAt(l),open=openSlots(l);return `<article class="slot"><div class="smalllabel">Nivel ${l} · DC ${extractDC(l)}</div><div class="metric">${rem}<em> / ${total}</em></div><div class="smalllabel">${prep} preparado(s) · ${open} libre(s)</div><div class="pips">${Array.from({length:total},(_,i)=>`<span class="pip ${i<prep?'prep':i<rem?'on':''}"></span>`).join('')}</div><div class="slot-actions"><button class="btn sm" data-restore="${l}" ${rem===total?'disabled':''}>＋</button><button class="btn sm primary" data-spend="${l}" title="Mezclar y usar un extracto en el momento" ${open===0?'disabled':''}>− usar libre</button></div></article>`}).join('') || '<p class="muted">Sin extractos todavía a este nivel.</p>';
@@ -366,7 +382,7 @@ const InvestigatorSheet = (() => {
       const items=state.formulae.filter(f=>(levelFilter==='all'||String(f.level)===levelFilter)&&(!q||[f.name,f.school,f.description].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
       const shown=[...new Set(state.formulae.map(f=>f.level))].sort((a,b)=>a-b);
       el('filters').innerHTML=['all',...shown].map(l=>`<button class="filter ${levelFilter===String(l)?'active':''}" data-filter="${l}">${l==='all'?'Todas':l===0?'Trucos':'Nivel '+l}</button>`).join('');
-      el('formula-list').innerHTML=items.length?items.map(f=>`<article class="entry"><div><h3>${esc(f.name)} <span class="level-badge">${f.level===0?'Truco':'N'+f.level}</span></h3><small>${esc(f.school||'Sin escuela')}${f.source?' · '+esc(f.source):''}</small><div class="spell-summary" style="margin-top:6px;font-size:13px;color:#d6dbe5">${esc((f.description||'').slice(0,160))}${(f.description||'').length>160?'…':''}</div></div><div class="row"><button class="btn sm" data-formula="${esc(f.id)}">Detalles</button><button class="btn sm primary" data-use="${esc(f.id)}" ${canUse(f)?'':'disabled'}>Usar</button></div></article>`).join(''):'<div class="empty">No hay fórmulas en esta vista. Probá otro filtro o agregá una nueva.</div>';
+      el('formula-list').innerHTML=items.length?items.map(f=>`<article class="formula"><h3>${esc(f.name)}</h3><div><span class="level-badge">${f.level===0?'Truco':'N'+f.level}</span> <small>${esc(f.school||'Sin escuela')}</small></div><p>${esc(f.description||'')}</p><div class="row"><button class="btn sm" data-formula="${esc(f.id)}">Detalles</button><button class="btn sm primary" data-use="${esc(f.id)}" ${canUse(f)?'':'disabled'}>Usar</button></div></article>`).join(''):'<div class="empty">No hay fórmulas en esta vista. Probá otro filtro o agregá una nueva.</div>';
 
       el('insp-left').textContent=inspirationMax()-state.inspirationSpent;
       el('insp-max').textContent=inspirationMax();
