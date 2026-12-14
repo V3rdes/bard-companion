@@ -66,7 +66,7 @@ const SpellCatalog = (() => {
 
   function spellSource(spell) {
     return /^https?:\/\/(?:www\.)?d20pfsrd\.com\//i.test(spell.source)
-      || (spell.sourceSite === 'API Pathfinder 1e' && /^https?:\/\/(?:www\.)?(?:aonprd\.com|api-pathfinder1e\.vercel\.app)\//i.test(spell.source))
+      || (spell.sourceSite === 'API Pathfinder 1e' && /^https?:\/\/(?:www\.)?(?:aonprd\.com|api-pathfinder1e\.vercel\.app|open-d20-compendium\.vercel\.app)\//i.test(spell.source))
       ? spell.source
       : ruleUrl(spell.name);
   }

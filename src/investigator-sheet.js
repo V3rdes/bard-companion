@@ -6,7 +6,7 @@
 const InvestigatorSheet = (() => {
   'use strict';
 
-  const API_BASE = 'https://api-pathfinder1e.vercel.app';
+  const API_BASE = 'https://open-d20-compendium.vercel.app';
   const MARKUP = `  <div id="legacy-import" class="info-panel hidden"></div>
   <section class="dash" aria-label="Resumen">
     <div class="card"><div class="smalllabel">Nivel</div><div class="hero-number" id="s-level">4</div><div class="smalllabel" id="s-class">Investigator</div></div>
