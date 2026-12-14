@@ -1,7 +1,7 @@
 const PathfinderApi = (() => {
   'use strict';
 
-  const BASE = 'https://api-pathfinder1e.vercel.app/api';
+  const BASE = 'https://open-d20-compendium.vercel.app/api';
   const cache = new Map();
   const classNames = {
     bardo: 'bard', barbaro: 'barbarian', clerigo: 'cleric', druida: 'druid', explorador: 'ranger',
@@ -73,7 +73,7 @@ const PathfinderApi = (() => {
       dice: 'Guía de dados pendiente de revisar en la ficha de la fuente.',
       desc: stripMarkup(record.description || record.short_description),
       tip: '',
-      source: sourceUrl || `https://api-pathfinder1e.vercel.app/api/spells/${encodeURIComponent(record.slug)}`,
+      source: sourceUrl || `https://open-d20-compendium.vercel.app/api/spells/${encodeURIComponent(record.slug)}`,
       sourceSite: 'API Pathfinder 1e',
       apiSource: record.source ?? '',
       apiOrigin: origin,
